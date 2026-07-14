@@ -108,8 +108,8 @@ Future<List<dynamic>> cekMakanan(String filePath) async {
     );
     request.files.add(file);
 
-    // 4. Kirim request dan tunggu respons
-    final response = await request.send();
+    // 4. Kirim request dan tunggu respons dengan timeout 30 detik
+    final response = await request.send().timeout(const Duration(seconds: 30));
 
     // 5. Baca respons dari stream
     final responseBody = await response.stream.bytesToString();
