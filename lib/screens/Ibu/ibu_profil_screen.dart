@@ -91,8 +91,14 @@ class _IbuProfilScreenState extends State<IbuProfilScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Container(
+        child: RefreshIndicator(
+          color: const Color(0xFF9FC86A),
+          onRefresh: () async {
+            await _fetchKaderProfile();
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Container(
             color: Colors.white,
             width: double.infinity,
             child: Column(
@@ -362,9 +368,10 @@ class _IbuProfilScreenState extends State<IbuProfilScreen> {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
+          ), // Container
+        ), // SingleChildScrollView
+      ), // RefreshIndicator
+      ), // SafeArea
+    ); // Scaffold
   }
 }

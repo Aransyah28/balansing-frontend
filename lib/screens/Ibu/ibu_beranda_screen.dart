@@ -402,13 +402,20 @@ class _IbuBerandaScreenState extends State<IbuBerandaScreen> {
 
     final markdownRekomendasi = data.rekomendasi;
 
-    return SingleChildScrollView(
-      child: Container(
-        color: Colors.white,
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return RefreshIndicator(
+      color: const Color(0xFF9FC86A),
+      onRefresh: () async {
+        Provider.of<DashboardIbuProvider>(context, listen: false)
+            .fetchDashboardData(_selectedAnakId!);
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(), // Pastikan bisa di-scroll meskipun isinya pendek
+        child: Container(
+          color: Colors.white,
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(height: height * 0.04),
             GestureDetector(
@@ -454,6 +461,7 @@ class _IbuBerandaScreenState extends State<IbuBerandaScreen> {
               _buildGrowthSection(data, width, height),
           ],
         ),
+      ),
       ),
     );
   }

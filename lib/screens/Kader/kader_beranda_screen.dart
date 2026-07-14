@@ -171,9 +171,16 @@ class _BerandaScreenState extends State<BerandaScreen> {
           return highestValue * 1.1;
         }
 
-        return SingleChildScrollView(
-          child: Container(
-            color: Colors.white,
+        return RefreshIndicator(
+          color: const Color(0xFF9FC86A),
+          onRefresh: () async {
+            Provider.of<DashboardProvider>(context, listen: false).fetchDashboardData();
+            Provider.of<DashboardProvider>(context, listen: false).fetchKaderProfile();
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Container(
+              color: Colors.white,
             padding: const EdgeInsets.all(16.0),
             child: SizedBox(
               width: double.infinity,
@@ -1856,6 +1863,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                           ])),
                 ],
               ),
+            ),
             ),
           ),
         );

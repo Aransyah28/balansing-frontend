@@ -78,8 +78,24 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
     final height = MediaQuery.of(context).size.height;
     final width = MediaQuery.of(context).size.width;
 
-    return SingleChildScrollView(
-      child: Container(
+    return RefreshIndicator(
+      color: const Color(0xFF9FC86A),
+      onRefresh: () async {
+        final riwayatProvider = Provider.of<RiwayatProvider>(context, listen: false);
+        final filterModel = Provider.of<FilterModel>(context, listen: false);
+        if (!filterModel.filter) {
+          await riwayatProvider.fetchChildrenData();
+        } else {
+          await riwayatProvider.filterChildrenByMonth(
+            filterModel.month,
+            filterModel.year,
+            filterModel.count,
+          );
+        }
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Container(
         color: Colors.white,
         padding: const EdgeInsets.all(16.0),
         child: SizedBox(
@@ -268,6 +284,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

@@ -100,8 +100,14 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
     return Scaffold(
         body: SafeArea(
-      child: SingleChildScrollView(
-        child: Container(
+      child: RefreshIndicator(
+        color: const Color(0xFF9FC86A),
+        onRefresh: () async {
+          await _fetchKaderProfile();
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Container(
           color: Colors.white,
           width: double.infinity,
           child: Column(
@@ -341,9 +347,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   height:
                       height * 0.05), // Tambahan jarak bawah agar tidak mentok
             ],
-          ),
-        ),
-      ),
-    ));
+          ), // Column
+        ), // Container
+      ), // SingleChildScrollView
+      ), // RefreshIndicator
+    ), // SafeArea
+    ); // Scaffold
   }
 }
