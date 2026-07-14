@@ -17,6 +17,7 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
   late Future<void> _initializeControllerFuture;
   XFile? _capturedImage;
   bool _isLoading = false; // Tambahkan state untuk indikator loading
+  bool _isFlashOn = false; // Tambahkan state untuk flash
 
   @override
   void initState() {
@@ -42,7 +43,7 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
 
     _controller = CameraController(
       firstCamera,
-      ResolutionPreset.medium,
+      ResolutionPreset.veryHigh,
     );
 
     // Inisialisasi controller
@@ -103,6 +104,21 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
     setState(() {
       _capturedImage = null;
     });
+  }
+
+  Future<void> _toggleFlash() async {
+    if (_controller.value.isInitialized) {
+      try {
+        setState(() {
+          _isFlashOn = !_isFlashOn;
+        });
+        await _controller.setFlashMode(
+          _isFlashOn ? FlashMode.torch : FlashMode.off,
+        );
+      } catch (e) {
+        print('Error toggling flash: $e');
+      }
+    }
   }
 
   // Tambahkan method untuk mengirim file ke API
@@ -225,47 +241,60 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(height: height * 0.03),
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context, true);
-                },
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  alignment: Alignment.centerLeft,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: height * 0.035,
-                      height: height * 0.035,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                        border: Border.all(
-                          color: const Color(0xFFE2E8F0),
-                          width: 1.0,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(context, true);
+                    },
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      alignment: Alignment.centerLeft,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: height * 0.035,
+                          height: height * 0.035,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                            border: Border.all(
+                              color: const Color(0xFFE2E8F0),
+                              width: 1.0,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_back,
+                            color: Color(0xFF020617),
+                            size: 20.0,
+                          ),
                         ),
-                      ),
-                      child: const Icon(
-                        Icons.arrow_back,
-                        color: Color(0xFF020617),
-                        size: 20.0,
-                      ),
+                        const SizedBox(width: 8.0),
+                        Text(
+                          "Kembali",
+                          style: GoogleFonts.poppins(
+                            color: const Color(0xFF020617),
+                            fontSize: width * 0.04,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8.0),
-                    Text(
-                      "Kembali",
-                      style: GoogleFonts.poppins(
-                        color: const Color(0xFF020617),
-                        fontSize: width * 0.04,
-                        fontWeight: FontWeight.w500,
+                  ),
+                  if (_capturedImage == null)
+                    IconButton(
+                      icon: Icon(
+                        _isFlashOn ? Icons.flash_on : Icons.flash_off,
+                        color: _isFlashOn ? const Color(0xFF9FC86A) : const Color(0xFF64748B),
                       ),
+                      onPressed: _toggleFlash,
                     ),
-                  ],
-                ),
+                ],
               ),
               SizedBox(height: height * 0.02),
               _capturedImage == null
