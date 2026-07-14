@@ -148,12 +148,17 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
 
       // Check if the list is empty to determine which dialog to show
       if (labels.isEmpty) {
+        String contentMsg = 'Silakan Ambil Ulang Kembali Foto.';
+        if (rawLabels.isNotEmpty) {
+          contentMsg += '\n\n[Debug] AI mendeteksi: ${rawLabels.join(", ")}\nNamun label ini belum dikenali di Frontend.';
+        }
+
         showDialog(
           context: context,
           builder: (BuildContext context) {
             return AlertDialog(
               title: const Text('Tidak Ada Makanan Terdeteksi'),
-              content: const Text('Silahkan Ambil Ulang Kembali Foto'),
+              content: Text(contentMsg),
               actions: [
                 TextButton(
                   onPressed: () {
