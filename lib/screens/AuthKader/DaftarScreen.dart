@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 // Pastikan jalur impor ini benar di proyek Anda
 // Jika digunakan
 // Jika digunakan untuk navigasi kembali
+import 'package:flutter/services.dart';
 import 'package:balansing/screens/AuthKader/DaftarScreenII.dart';
 
 class Daftarscreen extends StatefulWidget {
@@ -35,12 +36,14 @@ class _DaftarScreenState extends State<Daftarscreen> {
     super.dispose();
   }
 
-  // Fungsi untuk memvalidasi format email
+  // Fungsi untuk memvalidasi format email atau nomor telepon
   void _validateEmail(String email) {
-    // Regex untuk validasi email dasar
-    final bool emailValid = RegExp(
-            r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+")
-        .hasMatch(email);
+    bool emailValid = false;
+    if (email.contains('@')) {
+      emailValid = RegExp(r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+").hasMatch(email);
+    } else {
+      emailValid = RegExp(r'^[0-9]{10,15}$').hasMatch(email);
+    }
     setState(() {
       _isEmailValid = emailValid;
     });
@@ -221,7 +224,7 @@ class _DaftarScreenState extends State<Daftarscreen> {
                               children: [
                                 SizedBox(height: height * 0.015),
                                 Text(
-                                  "Email",
+                                  "Email atau Nomor Telepon",
                                   style: GoogleFonts.poppins(
                                     color: Colors.black,
                                     fontSize: width * 0.035,
@@ -237,7 +240,7 @@ class _DaftarScreenState extends State<Daftarscreen> {
                                     _validateEmail(text); // Panggil validasi saat teks berubah
                                   },
                                   decoration: InputDecoration(
-                                    hintText: "Masukan email",
+                                    hintText: "Masukan email atau nomor telepon",
                                     hintStyle: GoogleFonts.poppins(
                                       color: const Color(0xFF64748B),
                                     ),
@@ -266,7 +269,7 @@ class _DaftarScreenState extends State<Daftarscreen> {
                                   Padding(
                                     padding: const EdgeInsets.only(top: 4.0, left: 4.0),
                                     child: Text(
-                                      "Format email tidak valid.",
+                                      "Format tidak valid.",
                                       style: GoogleFonts.poppins(
                                         color: Colors.red,
                                         fontSize: width * 0.028,

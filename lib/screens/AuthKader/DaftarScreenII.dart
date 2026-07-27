@@ -78,7 +78,7 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
     }
 
     final Kader completeKaderData = Kader(
-      email: widget.initialEmail,
+      email: widget.initialEmail.contains('@') ? widget.initialEmail : '${widget.initialEmail}@balansing.app',
       password: widget.initialPassword,
       namaPuskesmas: _puskesmasController.text,
       namaPosyandu: _posyanduController.text, // Pass posyandu text

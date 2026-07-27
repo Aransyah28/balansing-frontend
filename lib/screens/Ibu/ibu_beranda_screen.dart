@@ -409,59 +409,60 @@ class _IbuBerandaScreenState extends State<IbuBerandaScreen> {
             .fetchDashboardData(_selectedAnakId!);
       },
       child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(), // Pastikan bisa di-scroll meskipun isinya pendek
+        physics:
+            const AlwaysScrollableScrollPhysics(), // Pastikan bisa di-scroll meskipun isinya pendek
         child: Container(
           color: Colors.white,
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(height: height * 0.04),
-            GestureDetector(
-              onTap: _showAnakSelectionModal,
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      "Dashboard ${data.nama}",
-                      style: GoogleFonts.poppins(
-                        fontSize: width * 0.04,
-                        fontWeight: FontWeight.w600,
+            children: [
+              SizedBox(height: height * 0.04),
+              GestureDetector(
+                onTap: _showAnakSelectionModal,
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        "Dashboard ${data.nama}",
+                        style: GoogleFonts.poppins(
+                          fontSize: width * 0.04,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        overflow:
+                            TextOverflow.ellipsis, // Tambahkan ini jika mau ...
+                        maxLines: 1, // dan ini
                       ),
-                      overflow:
-                          TextOverflow.ellipsis, // Tambahkan ini jika mau ...
-                      maxLines: 1, // dan ini
                     ),
-                  ),
-                  const Icon(Icons.arrow_drop_down, color: Color(0xFF454545)),
+                    const Icon(Icons.arrow_drop_down, color: Color(0xFF454545)),
+                  ],
+                ),
+              ),
+              BabyInfoCard(
+                name: data.nama,
+                lastCheckUp: formattedDate,
+                weight: '${data.bb.toStringAsFixed(1)} kg',
+                height: '${data.tb.toStringAsFixed(1)} cm',
+                age: _formatAge(data.umur),
+                gender: '${data.jenisKelamin}',
+              ),
+              SizedBox(height: height * 0.02),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _buildButton("Pertumbuhan", "Pertumbuhan", width),
+                  _buildButton("Rekomendasi", "Rekomendasi", width),
                 ],
               ),
-            ),
-            BabyInfoCard(
-              name: data.nama,
-              lastCheckUp: formattedDate,
-              weight: '${data.bb.toStringAsFixed(1)} kg',
-              height: '${data.tb.toStringAsFixed(1)} cm',
-              age: _formatAge(data.umur),
-              gender: '${data.jenisKelamin}',
-            ),
-            SizedBox(height: height * 0.02),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildButton("Pertumbuhan", "Pertumbuhan", width),
-                _buildButton("Rekomendasi", "Rekomendasi", width),
-              ],
-            ),
-            SizedBox(height: height * 0.02),
-            if (_activeButton == "Rekomendasi")
-              _buildRekomendasiSection(markdownRekomendasi),
-            if (_activeButton == "Pertumbuhan")
-              _buildGrowthSection(data, width, height),
-          ],
+              SizedBox(height: height * 0.02),
+              if (_activeButton == "Rekomendasi")
+                _buildRekomendasiSection(markdownRekomendasi),
+              if (_activeButton == "Pertumbuhan")
+                _buildGrowthSection(data, width, height),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -590,7 +591,8 @@ class _IbuBerandaScreenState extends State<IbuBerandaScreen> {
         GrowthIndicatorCard(
           title: 'Tinggi Badan menurut Umur (HFA)',
           value: '${data.tb.toStringAsFixed(2)} cm',
-          zScore: (data.umur == 0 ? 0.0 : (data.tb / data.umur)).toStringAsFixed(2),
+          zScore:
+              (data.umur == 0 ? 0.0 : (data.tb / data.umur)).toStringAsFixed(2),
           status: 'Tinggi badan normal',
           imagePath: 'assets/images/RulerIcon.png',
           width: width,

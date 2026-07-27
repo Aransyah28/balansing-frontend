@@ -36,6 +36,9 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
   @override
   void initState() {
     super.initState();
+    if (!widget.initialEmail.contains('@')) {
+      _noTelpController.text = widget.initialEmail;
+    }
     _bundaController.addListener(_updateButtonState);
     _provinsiController.addListener(_updateButtonState);
     _kotaController.addListener(_updateButtonState);
@@ -72,8 +75,6 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
           _provinsiController.text.isNotEmpty &&
           _kotaController.text.isNotEmpty &&
           _kecamatanController.text.isNotEmpty &&
-          _kelurahanController.text.isNotEmpty &&
-          _rtController.text.isNotEmpty &&
           _rwController.text.isNotEmpty && _alamatController.text.isNotEmpty && _usiaController.text.isNotEmpty && _noTelpController.text.isNotEmpty; 
     });
   }
@@ -84,7 +85,7 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
     }
 
     final Ibu completeKaderData = Ibu(
-      email: widget.initialEmail,
+      email: widget.initialEmail.contains('@') ? widget.initialEmail : '${widget.initialEmail}@balansing.app',
       password: widget.initialPassword,
       namaIbu: _bundaController.text,
       provinsi: _provinsiController.text,
@@ -326,33 +327,6 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
                                   ),
                                 ),
                                 SizedBox(height: height * 0.02),
-                                
-                                Text(
-                                  "No Telefon",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _noTelpController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan No Telp",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02,),
 
                                 Text(
                                   "Usia",
@@ -384,6 +358,39 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
                                 ],
                               ),
 
+                                SizedBox(height: height * 0.02),
+                                if (widget.initialEmail.contains('@')) ...[
+                                  Text(
+                                    "No Telefon",
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.black,
+                                      fontSize: width * 0.035,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  SizedBox(height: height * 0.01),
+                                  TextField(
+                                    controller: _noTelpController,
+                                    onChanged: (_) => _updateButtonState(),
+                                    keyboardType: TextInputType.phone,
+                                    inputFormatters: <TextInputFormatter>[
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    decoration: InputDecoration(
+                                      hintText: "Masukan No Telp",
+                                      hintStyle: GoogleFonts.poppins(
+                                        color: const Color(0xFF64748B),
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8.0),
+                                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                      ),
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
+                                    ),
+                                  ),
+                                  SizedBox(height: height * 0.02),
+                                ],
                                 SizedBox(height: height* 0.02,),
                                 Text(
                                   "Provinsi",

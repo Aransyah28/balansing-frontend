@@ -46,8 +46,13 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
+      String identifier = _emailController.text.trim();
+      if (!identifier.contains('@')) {
+        identifier = '$identifier@balansing.app';
+      }
+
       final String message = await _authService.loginKader(
-        _emailController.text.trim(),
+        identifier,
         _passwordController.text.trim(),
       );
 
@@ -145,7 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     SizedBox(height: height * 0.025),
 
                     Text(
-                      "Email",
+                      "Email atau No. Telepon",
                       style: GoogleFonts.poppins(
                         color: Colors.black,
                         fontSize: width * 0.035,
@@ -157,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextField(
                       controller: _emailController,
                       decoration: InputDecoration(
-                        hintText: "Input Email",
+                        hintText: "Input Email atau No. Telepon",
                         hintStyle: GoogleFonts.poppins(
                           color: const Color(0xFF64748B),
                         ),
