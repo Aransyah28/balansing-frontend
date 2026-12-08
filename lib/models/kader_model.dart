@@ -10,6 +10,7 @@ class Kader {
   String kelurahan;
   String rt; // Menggunakan String untuk RT karena bisa ada "001", "01A", dll.
   String rw; // Menggunakan String untuk RW karena bisa ada "001", "01B", dll.
+  String? posyanduId;
 
 
   Kader({
@@ -23,11 +24,11 @@ class Kader {
     required this.kelurahan,
     required this.rt,
     required this.rw,
+    this.posyanduId,
   });
 
   Map<String, dynamic> toJson() {
-    return {
-      'email': email,
+    final Map<String, dynamic> data = {
       'password': password,
       'namaPuskesmas': namaPuskesmas,
       'namaPosyandu' : namaPosyandu,
@@ -38,6 +39,15 @@ class Kader {
       'rt': rt,
       'rw': rw,
     };
+    if (posyanduId != null) {
+      data['posyanduId'] = posyanduId;
+    }
+    if (email.contains('@')) {
+      data['email'] = email;
+    } else {
+      data['noTelp'] = email; // Identifier sebenarnya adalah nomor telepon
+    }
+    return data;
   }
 
   factory Kader.fromJson(Map<String, dynamic> json) {
@@ -52,6 +62,7 @@ class Kader {
       kelurahan: json['kelurahan'] as String,
       rt: json['rt'] as String,
       rw: json['rw'] as String,
+      posyanduId: json['posyanduId'] as String?,
     );
   }
 }

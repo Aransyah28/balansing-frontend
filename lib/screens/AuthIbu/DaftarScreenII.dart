@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:balansing/screens/AuthIbu/ConfirmDaftar.dart';
 import 'package:balansing/models/ibu_model.dart'; // Ensure this path is correct
-import 'package:balansing/services/auth_services.dart'; // <-- IMPORT YOUR AUTH SERVICE HERE\
+import 'package:balansing/services/auth_services.dart';
 import 'package:flutter/services.dart';
+import 'package:balansing/widgets/posyandu_cascading_dropdown.dart';
 
 class DaftarscreenII extends StatefulWidget {
   final String initialEmail;
@@ -23,24 +24,25 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
   final TextEditingController _bundaController = TextEditingController();
   final TextEditingController _usiaController = TextEditingController();
   final TextEditingController _noTelpController = TextEditingController();
-  final TextEditingController _provinsiController = TextEditingController();
-  final TextEditingController _kotaController = TextEditingController();
-  final TextEditingController _kecamatanController = TextEditingController();
-  final TextEditingController _kelurahanController = TextEditingController();
   final TextEditingController _rtController = TextEditingController();
   final TextEditingController _rwController = TextEditingController();
   final TextEditingController _alamatController = TextEditingController();
+
+  String? _selectedProvinsi;
+  String? _selectedKota;
+  String? _selectedKecamatan;
+  String? _selectedKelurahan;
+  String? _selectedPosyanduId;
 
   final AuthService _authService = AuthService(); // <-- Instantiate your AuthService
 
   @override
   void initState() {
     super.initState();
+    if (!widget.initialEmail.contains('@')) {
+      _noTelpController.text = widget.initialEmail;
+    }
     _bundaController.addListener(_updateButtonState);
-    _provinsiController.addListener(_updateButtonState);
-    _kotaController.addListener(_updateButtonState);
-    _kecamatanController.addListener(_updateButtonState);
-    _kelurahanController.addListener(_updateButtonState);
     _rtController.addListener(_updateButtonState);
     _rwController.addListener(_updateButtonState);
     _usiaController.addListener(_updateButtonState);
@@ -52,10 +54,6 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
   @override
   void dispose() {
     _bundaController.dispose();
-    _provinsiController.dispose();
-    _kotaController.dispose();
-    _kecamatanController.dispose();
-    _kelurahanController.dispose();
     _rtController.dispose();
     _rwController.dispose();
     _usiaController.dispose();
@@ -69,12 +67,15 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
   void _updateButtonState() {
     setState(() {
       _buttonEnabled = _bundaController.text.isNotEmpty &&
-          _provinsiController.text.isNotEmpty &&
-          _kotaController.text.isNotEmpty &&
-          _kecamatanController.text.isNotEmpty &&
-          _kelurahanController.text.isNotEmpty &&
-          _rtController.text.isNotEmpty &&
-          _rwController.text.isNotEmpty && _alamatController.text.isNotEmpty && _usiaController.text.isNotEmpty && _noTelpController.text.isNotEmpty; 
+          _selectedProvinsi != null &&
+          _selectedKota != null &&
+          _selectedKecamatan != null &&
+          _selectedKelurahan != null &&
+          _selectedPosyanduId != null &&
+          _rwController.text.isNotEmpty &&
+          _alamatController.text.isNotEmpty &&
+          _usiaController.text.isNotEmpty &&
+          _noTelpController.text.isNotEmpty; 
     });
   }
 
@@ -83,19 +84,27 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
       return;
     }
 
+    String formattedNoTelp = _noTelpController.text.trim();
+    if (formattedNoTelp.startsWith('0')) {
+      formattedNoTelp = '+62${formattedNoTelp.substring(1)}';
+    } else if (formattedNoTelp.startsWith('62')) {
+      formattedNoTelp = '+$formattedNoTelp';
+    }
+
     final Ibu completeKaderData = Ibu(
       email: widget.initialEmail,
       password: widget.initialPassword,
       namaIbu: _bundaController.text,
-      provinsi: _provinsiController.text,
-      kota: _kotaController.text,
-      kecamatan: _kecamatanController.text,
-      kelurahan: _kelurahanController.text,
+      provinsi: _selectedProvinsi ?? '',
+      kota: _selectedKota ?? '',
+      kecamatan: _selectedKecamatan ?? '',
+      kelurahan: _selectedKelurahan ?? '',
       rt: _rtController.text,
       rw: _rwController.text,
-      noTelp: _noTelpController.text,
+      noTelp: formattedNoTelp,
       usia: int.tryParse(_usiaController.text) ?? 0,
       alamat: _alamatController.text,
+      posyanduId: _selectedPosyanduId,
     );
 
     // Debugging: Print all data from the complete Kader object
@@ -326,33 +335,6 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
                                   ),
                                 ),
                                 SizedBox(height: height * 0.02),
-                                
-                                Text(
-                                  "No Telefon",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _noTelpController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan No Telp",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02,),
 
                                 Text(
                                   "Usia",
@@ -384,111 +366,62 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
                                 ],
                               ),
 
+                                SizedBox(height: height * 0.02),
+                                if (widget.initialEmail.contains('@')) ...[
+                                  Text(
+                                    "No Telefon",
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.black,
+                                      fontSize: width * 0.035,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  SizedBox(height: height * 0.01),
+                                  TextField(
+                                    controller: _noTelpController,
+                                    onChanged: (_) => _updateButtonState(),
+                                    keyboardType: TextInputType.phone,
+                                    inputFormatters: <TextInputFormatter>[
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    decoration: InputDecoration(
+                                      hintText: "Masukan No Telp",
+                                      hintStyle: GoogleFonts.poppins(
+                                        color: const Color(0xFF64748B),
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8.0),
+                                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                      ),
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
+                                    ),
+                                  ),
+                                  SizedBox(height: height * 0.02),
+                                ],
                                 SizedBox(height: height* 0.02,),
-                                Text(
-                                  "Provinsi",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+
+                                PosyanduCascadingDropdown(
+                                  showUntilKelurahanOnly: false,
+                                  hideRtRwJalanForPosyandu: true,
+                                  isPosyanduMandatory: true,
+                                  posyanduAdditionalText: "*Pilihan Posyandu wajib diisi (dapat diubah nanti di profil)",
+                                  onPosyanduSelected: (posyandu) {
+                                    setState(() {
+                                      _selectedPosyanduId = posyandu?.id;
+                                    });
+                                    _updateButtonState();
+                                  },
+                                  onLocationChanged: (provinsi, kota, kecamatan, kelurahan) {
+                                    setState(() {
+                                      _selectedProvinsi = provinsi;
+                                      _selectedKota = kota;
+                                      _selectedKecamatan = kecamatan;
+                                      _selectedKelurahan = kelurahan;
+                                    });
+                                    _updateButtonState();
+                                  },
                                 ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _provinsiController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan nama Provinsi",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
-                                Text(
-                                  "Kota",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _kotaController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan nama kota",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
-                                Text(
-                                  "Kecamatan",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _kecamatanController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan nama kecamatan",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
-                                Text(
-                                  "Kelurahan",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _kelurahanController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan nama kelurahan",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
                                 Text(
                                   "RT",
                                   style: GoogleFonts.poppins(

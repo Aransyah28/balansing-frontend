@@ -52,6 +52,9 @@ Jika Anda melihat tanda-tanda ini, segera lakukan pengukuran dan konsultasikan d
   }
 
   Future<void> _loadSanitasiRekomendasi() async {
+    setState(() {
+      _isLoading = true;
+    });
     try {
       final quizHistory = _scoreManager.ReturnQuiz();
       print(quizHistory);
@@ -247,8 +250,12 @@ Jika Anda melihat tanda-tanda ini, segera lakukan pengukuran dan konsultasikan d
         return true; // Izinkan pop jika sudah selesai loading
       },
       child: Scaffold(
-        body: SingleChildScrollView(
-          child: Container(
+        body: RefreshIndicator(
+          onRefresh: _loadSanitasiRekomendasi,
+          color: const Color(0xFF9FC86A),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Container(
             color: Colors.white,
             width: double.infinity,
             child: Column(
@@ -444,6 +451,7 @@ Jika Anda melihat tanda-tanda ini, segera lakukan pengukuran dan konsultasikan d
               ],
             ),
           ),
+        ),
         ),
       ),
     );

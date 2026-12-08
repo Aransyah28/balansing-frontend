@@ -7,6 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:balansing/models/user_model.dart';
 import 'package:balansing/screens/onboarding_screen.dart';
 import 'package:balansing/screens/Ibu/Profile/ibu_informasi_screen.dart';
+import 'package:balansing/screens/Ibu/Profile/ibu_posyandu_screen.dart';
+import 'package:balansing/screens/Ibu/Profile/ibu_email_screen.dart';
 import 'package:balansing/screens/Kader/Profile/kader_password_screen.dart';
 import 'package:provider/provider.dart';
 
@@ -30,15 +32,7 @@ class _IbuProfilScreenState extends State<IbuProfilScreen> {
   }
 
   Future<void> _fetchKaderProfile() async {
-    // Add a check to prevent fetching if email is already empty or data is already being fetched
-    if (User.instance.email.isEmpty) {
-      setState(() {
-        _namaIbu = "Email pengguna tidak tersedia.";
-        _jumlahAnak = "??";
-      });
-      print("DEBUG: User email is empty, cannot fetch kader profile.");
-      return;
-    }
+    // Backend sekarang menggunakan authId dari token, jadi tidak apa-apa jika email kosong.
 
     // Set initial loading state
     setState(() {
@@ -91,8 +85,14 @@ class _IbuProfilScreenState extends State<IbuProfilScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Container(
+        child: RefreshIndicator(
+          color: const Color(0xFF9FC86A),
+          onRefresh: () async {
+            await _fetchKaderProfile();
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Container(
             color: Colors.white,
             width: double.infinity,
             child: Column(
@@ -253,6 +253,48 @@ class _IbuProfilScreenState extends State<IbuProfilScreen> {
                           ],
                         ),
                       ),
+                      SizedBox(height: height * 0.01),
+                      TextButton(
+                        onPressed: () async {
+                          // Make it async to await the push
+                          print("Posyandu Terkait Page");
+                          await Navigator.push(
+                            // Await the push so you can refresh
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const IbuPosyanduScreen(),
+                            ),
+                          );
+                          _fetchKaderProfile();
+                        },
+                        style: TextButton.styleFrom(
+                          minimumSize: Size(width * 0.9, height * 0.06),
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            side: const BorderSide(
+                                width: 1.5, color: Color(0xFFE2E8F0)),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              "Posyandu Terkait",
+                              style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.w400,
+                                fontSize: height * 0.017,
+                                color: Colors.black,
+                              ),
+                            ),
+                            Icon(
+                              Icons.keyboard_arrow_right,
+                              color: Colors.black,
+                              size: height * 0.023,
+                            ),
+                          ],
+                        ),
+                      ),
                       SizedBox(height: height * 0.02),
                       Text(
                         "Keamanan dan Privasi",
@@ -303,9 +345,16 @@ class _IbuProfilScreenState extends State<IbuProfilScreen> {
                       ),
                       SizedBox(height: height * 0.01),
                       TextButton(
-                        onPressed: () {
+                        onPressed: () async {
                           print("Ubah email Page");
-                          // Implement navigation to change email screen
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const IbuEmailScreen(),
+                            ),
+                          );
+                          _fetchKaderProfile();
                         },
                         style: TextButton.styleFrom(
                           minimumSize: Size(width * 0.9, height * 0.06),
@@ -339,6 +388,39 @@ class _IbuProfilScreenState extends State<IbuProfilScreen> {
                   ),
                 ),
                 SizedBox(height: height * 0.02),
+                // Kotak Peringatan Email
+                Container(
+                  width: width * 0.9,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: User.instance.email.isEmpty ? const Color(0xFFFFFBEB) : const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: User.instance.email.isEmpty ? const Color(0xFFFCD34D) : const Color(0xFF86EFAC),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        User.instance.email.isEmpty ? Icons.warning_amber_rounded : Icons.check_circle_outline,
+                        color: User.instance.email.isEmpty ? const Color(0xFFD97706) : const Color(0xFF16A34A),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          User.instance.email.isEmpty 
+                              ? "Email tidak didaftarkan, segera masukkan email di form ubah email untuk fitur lupa password."
+                              : "Pastikan email sudah benar dan terdaftar di perangkat untuk fitur lupa password.",
+                          style: GoogleFonts.poppins(
+                            fontSize: height * 0.015,
+                            color: User.instance.email.isEmpty ? const Color(0xFFB45309) : const Color(0xFF15803D),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: height * 0.02),
                 ElevatedButton(
                   onPressed: _handleLogout,
                   style: ElevatedButton.styleFrom(
@@ -362,9 +444,10 @@ class _IbuProfilScreenState extends State<IbuProfilScreen> {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
+          ), // Container
+        ), // SingleChildScrollView
+      ), // RefreshIndicator
+      ), // SafeArea
+    ); // Scaffold
   }
 }

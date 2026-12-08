@@ -43,8 +43,19 @@ class _LoginScreenStateIbu extends State<LoginScreenIbu> {
     });
 
     try {
+      String identifier = _usernameController.text.trim();
+      if (!identifier.contains('@')) {
+        if (identifier.startsWith('0')) {
+          identifier = '+62${identifier.substring(1)}';
+        } else if (identifier.startsWith('62')) {
+          identifier = '+$identifier';
+        } else if (!identifier.startsWith('+')) {
+          identifier = '+$identifier';
+        }
+      }
+
       final String message = await _authService.loginIbu(
-        _usernameController.text.trim(),
+        identifier,
         _passwordController.text.trim(),
       );
 
@@ -136,7 +147,7 @@ class _LoginScreenStateIbu extends State<LoginScreenIbu> {
                     ),
                     SizedBox(height: height * 0.025),
                     Text(
-                      "Email",
+                      "Email atau No. Telepon",
                       style: GoogleFonts.poppins(
                         color: Colors.black,
                         fontSize: width * 0.035,
@@ -147,7 +158,7 @@ class _LoginScreenStateIbu extends State<LoginScreenIbu> {
                     TextField(
                       controller: _usernameController,
                       decoration: InputDecoration(
-                        hintText: "Input Email",
+                        hintText: "Input Email atau No. Telepon",
                         hintStyle: GoogleFonts.poppins(
                           color: const Color(0xFF64748B),
                         ),

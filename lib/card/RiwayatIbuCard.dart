@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:balansing/screens/Ibu/Cek/ibu_cek_II_screen.dart';
+import 'package:balansing/screens/Ibu/Cek/ibu_edit_cek_screen.dart';
 
 // Enum untuk status stunting
 enum StuntingStatus {
@@ -22,6 +23,8 @@ class ChildData {
   final int childNumber;
   final String id;
   final String anakId;
+  final DateTime? tanggal;
+  final bool isEditable;
 
   ChildData({
     required this.name,
@@ -34,6 +37,8 @@ class ChildData {
     required this.childNumber,
     required this.id,
     required this.anakId,
+    this.tanggal,
+    this.isEditable = false,
   });
 }
 
@@ -90,6 +95,22 @@ class _ChildCardState extends State<ChildCard> {
     });
   }
 
+  String _getOrdinal(int number) {
+    switch (number) {
+      case 1: return 'Pertama';
+      case 2: return 'Kedua';
+      case 3: return 'Ketiga';
+      case 4: return 'Keempat';
+      case 5: return 'Kelima';
+      case 6: return 'Keenam';
+      case 7: return 'Ketujuh';
+      case 8: return 'Kedelapan';
+      case 9: return 'Kesembilan';
+      case 10: return 'Kesepuluh';
+      default: return 'Ke-$number';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final height = MediaQuery.of(context).size.height;
@@ -126,7 +147,7 @@ class _ChildCardState extends State<ChildCard> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Anak ${widget.child.childNumber == 1 ? 'Pertama' : 'Kedua'}',
+                    'Anak ${_getOrdinal(widget.child.childNumber)}',
                     style: GoogleFonts.poppins(
                       fontWeight: FontWeight.w400,
                       color: const Color(0xFF64748B),
@@ -219,38 +240,80 @@ class _ChildCardState extends State<ChildCard> {
                         SizedBox(height: height * 0.02),
                         Container(
                           height: height * 0.045,
-                          width: width * 0.25,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF4F9EC),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFF76A73B)),
-                          ),
-                          child: TextButton(
-                            onPressed: () async {
-                              print('Button "Lihat Hasil" pressed!');
-                              print(widget.child.id);
-                              await Navigator.push(
-                                // Await the push so you can refresh
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => IbuCekIIScreen(
-                                      id: widget.child.id,
-                                      idAnak: widget.child.anakId),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: width * 0.25,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF4F9EC),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: const Color(0xFF76A73B)),
                                 ),
-                              );
-                            },
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            child: Text(
-                              'Lihat Hasil',
-                              style: GoogleFonts.poppins(
-                                color: const Color(0xFF76A73B),
-                                fontSize: width * 0.032,
-                                fontWeight: FontWeight.w500,
+                                child: TextButton(
+                                  onPressed: () async {
+                                    print('Button "Lihat Hasil" pressed!');
+                                    print(widget.child.id);
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => IbuCekIIScreen(
+                                            id: widget.child.id,
+                                            idAnak: widget.child.anakId),
+                                      ),
+                                    );
+                                  },
+                                  style: TextButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: Text(
+                                    'Lihat Hasil',
+                                    style: GoogleFonts.poppins(
+                                      color: const Color(0xFF76A73B),
+                                      fontSize: width * 0.032,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
+                              if (widget.child.isEditable && widget.child.tanggal != null &&
+                                  DateTime.now().difference(widget.child.tanggal!).inDays <= 7)
+                                Padding(
+                                  padding: EdgeInsets.only(left: width * 0.02),
+                                  child: Container(
+                                    width: width * 0.25,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: const Color(0xFFE9B958)),
+                                    ),
+                                    child: TextButton(
+                                      onPressed: () async {
+                                        await Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => IbuEditCekScreen(
+                                                id: widget.child.id,
+                                                idAnak: widget.child.anakId),
+                                          ),
+                                        );
+                                      },
+                                      style: TextButton.styleFrom(
+                                        padding: EdgeInsets.zero,
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      child: Text(
+                                        'Edit Data',
+                                        style: GoogleFonts.poppins(
+                                          color: const Color(0xFFE9B958),
+                                          fontSize: width * 0.032,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ],

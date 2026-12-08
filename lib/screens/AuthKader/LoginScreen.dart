@@ -26,7 +26,22 @@ class _LoginScreenState extends State<LoginScreen> {
   final AuthService _authService = AuthService();
 
   @override
+  void initState() {
+    super.initState();
+    _emailController.addListener(_updateButtonState);
+    _passwordController.addListener(_updateButtonState);
+  }
+
+  void _updateButtonState() {
+    setState(() {
+      // triggers a rebuild so buttonEnabled logic runs
+    });
+  }
+
+  @override
   void dispose() {
+    _emailController.removeListener(_updateButtonState);
+    _passwordController.removeListener(_updateButtonState);
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -46,8 +61,19 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
+      String identifier = _emailController.text.trim();
+      if (!identifier.contains('@')) {
+        if (identifier.startsWith('0')) {
+          identifier = '+62${identifier.substring(1)}';
+        } else if (identifier.startsWith('62')) {
+          identifier = '+$identifier';
+        } else if (!identifier.startsWith('+')) {
+          identifier = '+$identifier';
+        }
+      }
+
       final String message = await _authService.loginKader(
-        _emailController.text.trim(),
+        identifier,
         _passwordController.text.trim(),
       );
 
@@ -145,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     SizedBox(height: height * 0.025),
 
                     Text(
-                      "Email",
+                      "Email atau No. Telepon",
                       style: GoogleFonts.poppins(
                         color: Colors.black,
                         fontSize: width * 0.035,
@@ -157,7 +183,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextField(
                       controller: _emailController,
                       decoration: InputDecoration(
-                        hintText: "Input Email",
+                        hintText: "Input Email atau No. Telepon",
                         hintStyle: GoogleFonts.poppins(
                           color: const Color(0xFF64748B),
                         ),

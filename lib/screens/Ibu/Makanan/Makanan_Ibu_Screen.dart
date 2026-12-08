@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:camera/camera.dart';
 import 'package:balansing/services/ibu_services.dart';
 import 'package:balansing/screens/Ibu/Makanan/Makanan_Confirm_Screen.dart';
+import 'package:image/image.dart' as img;
 
 class MakananIbuScreen extends StatefulWidget {
   const MakananIbuScreen({super.key});
@@ -17,6 +18,7 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
   late Future<void> _initializeControllerFuture;
   XFile? _capturedImage;
   bool _isLoading = false; // Tambahkan state untuk indikator loading
+  bool _isFlashOn = false; // Tambahkan state untuk flash
 
   @override
   void initState() {
@@ -42,7 +44,7 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
 
     _controller = CameraController(
       firstCamera,
-      ResolutionPreset.medium,
+      ResolutionPreset.high,
     );
 
     // Inisialisasi controller
@@ -86,6 +88,27 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
 
       // Ambil gambar dan simpan ke dalam file
       final image = await _controller.takePicture();
+
+      // Memotong (Crop) gambar menjadi persegi 1:1 dan meresize ke 800x800
+      final bytes = await File(image.path).readAsBytes();
+      img.Image? decodedImage = img.decodeImage(bytes);
+
+      if (decodedImage != null) {
+        int size = decodedImage.width < decodedImage.height
+            ? decodedImage.width
+            : decodedImage.height;
+        int x = (decodedImage.width - size) ~/ 2;
+        int y = (decodedImage.height - size) ~/ 2;
+
+        img.Image croppedImage =
+            img.copyCrop(decodedImage, x: x, y: y, width: size, height: size);
+        img.Image resizedImage =
+            img.copyResize(croppedImage, width: 800, height: 800);
+
+        final newBytes = img.encodeJpg(resizedImage, quality: 85);
+        await File(image.path).writeAsBytes(newBytes);
+      }
+
       setState(() {
         _capturedImage = image;
       });
@@ -103,6 +126,21 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
     setState(() {
       _capturedImage = null;
     });
+  }
+
+  Future<void> _toggleFlash() async {
+    if (_controller.value.isInitialized) {
+      try {
+        setState(() {
+          _isFlashOn = !_isFlashOn;
+        });
+        await _controller.setFlashMode(
+          _isFlashOn ? FlashMode.torch : FlashMode.off,
+        );
+      } catch (e) {
+        print('Error toggling flash: $e');
+      }
+    }
   }
 
   // Tambahkan method untuk mengirim file ke API
@@ -123,19 +161,25 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
       final Set<String> mappedLabels = {};
       for (var label in rawLabels) {
         String l = label.toString().toLowerCase().trim();
-        
-        // 1. Dukungan AI Lama: Jika output AI sudah berupa nama kategori 
-        if (l == "daging" || l == "makanan_berpati" || l == "telur" || 
-            l == "kacang_legume" || l == "produk_susu" || l == "buah_sayur_lainnya") {
+
+        // 1. Dukungan AI Lama: Jika output AI sudah berupa nama kategori
+        if (l == "daging" ||
+            l == "makanan_berpati" ||
+            l == "telur" ||
+            l == "kacang_legume" ||
+            l == "produk_susu" ||
+            l == "buah_sayur_lainnya") {
           mappedLabels.add(l);
         } else if (l == "buah_sayur_vita") {
           // Tangani masalah case-sensitive pada UI map ("buah_sayur_vitA")
           mappedLabels.add("buah_sayur_vitA");
-        } 
+        }
         // 2. Dukungan AI Baru: Mapping 12 class per-item ke kategori
         else if (l == "ayam" || l == "sapi") {
           mappedLabels.add("daging");
-        } else if (l == "nasi putih" || l == "nasi goreng" || l == "nasi_kuning") {
+        } else if (l == "nasi putih" ||
+            l == "nasi goreng" ||
+            l == "nasi_kuning") {
           mappedLabels.add("makanan_berpati");
         } else if (l == "tahu" || l == "tempe") {
           mappedLabels.add("kacang_legume");
@@ -148,24 +192,57 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
 
       // Check if the list is empty to determine which dialog to show
       if (labels.isEmpty) {
+        String contentMsg = 'Silakan Ambil Ulang Kembali Foto.';
+        if (rawLabels.isNotEmpty) {
+          contentMsg +=
+              '\n\n[Debug] AI mendeteksi: ${rawLabels.join(", ")}\nNamun label ini belum dikenali di Frontend.';
+        }
+
         showDialog(
           context: context,
           builder: (BuildContext context) {
             return AlertDialog(
               title: const Text('Tidak Ada Makanan Terdeteksi'),
-              content: const Text('Silahkan Ambil Ulang Kembali Foto'),
+              content: Text(contentMsg),
               actions: [
                 TextButton(
                   onPressed: () {
                     Navigator.of(context).pop();
+                    _retakePicture();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) => const MakananConfirmScreen(
+                                detectedLabels: [],
+                              )),
+                    );
                   },
-                  child: const Text('Tutup'),
+                  child: const Text('Isi Manual',
+                      style: TextStyle(
+                          color: Color(0xFF76A73B),
+                          fontWeight: FontWeight.bold)),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    _retakePicture(); // Langsung hapus gambar dan kembali ke kamera
+                  },
+                  child: const Text('Ulangi Foto'),
                 ),
               ],
             );
           },
         );
       } else {
+        // if (mounted) {
+        //   ScaffoldMessenger.of(context).showSnackBar(
+        //     SnackBar(
+        //       content: Text('[Debug AI Raw Output]: ${rawLabels.join(", ")}'),
+        //       duration: const Duration(seconds: 4),
+        //       backgroundColor: Colors.blueGrey,
+        //     ),
+        //   );
+        // }
         _retakePicture();
         Navigator.push(
           context,
@@ -220,47 +297,62 @@ class _IbuMakananScreenState extends State<MakananIbuScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(height: height * 0.03),
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context, true);
-                },
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  alignment: Alignment.centerLeft,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: height * 0.035,
-                      height: height * 0.035,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                        border: Border.all(
-                          color: const Color(0xFFE2E8F0),
-                          width: 1.0,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(context, true);
+                    },
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      alignment: Alignment.centerLeft,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: height * 0.035,
+                          height: height * 0.035,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                            border: Border.all(
+                              color: const Color(0xFFE2E8F0),
+                              width: 1.0,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_back,
+                            color: Color(0xFF020617),
+                            size: 20.0,
+                          ),
                         ),
-                      ),
-                      child: const Icon(
-                        Icons.arrow_back,
-                        color: Color(0xFF020617),
-                        size: 20.0,
-                      ),
+                        const SizedBox(width: 8.0),
+                        Text(
+                          "Kembali",
+                          style: GoogleFonts.poppins(
+                            color: const Color(0xFF020617),
+                            fontSize: width * 0.04,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8.0),
-                    Text(
-                      "Kembali",
-                      style: GoogleFonts.poppins(
-                        color: const Color(0xFF020617),
-                        fontSize: width * 0.04,
-                        fontWeight: FontWeight.w500,
+                  ),
+                  if (_capturedImage == null)
+                    IconButton(
+                      icon: Icon(
+                        _isFlashOn ? Icons.flash_on : Icons.flash_off,
+                        color: _isFlashOn
+                            ? const Color(0xFF9FC86A)
+                            : const Color(0xFF64748B),
                       ),
+                      onPressed: _toggleFlash,
                     ),
-                  ],
-                ),
+                ],
               ),
               SizedBox(height: height * 0.02),
               _capturedImage == null

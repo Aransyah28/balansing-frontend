@@ -164,14 +164,6 @@ class DashboardProvider with ChangeNotifier {
 
     try {
       final String email = User.instance.email;
-      if (email.isEmpty) {
-        _posyandu = "Email tidak tersedia";
-        _rt = "Email tidak tersedia";
-        _rw = "Email tidak tersedia";
-        _tinjauan = "Email tidak tersedia";
-        notifyListeners();
-        return;
-      }
 
       Map<String, dynamic> data = await _kaderServices.getKader(email);
 

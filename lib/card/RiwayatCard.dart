@@ -4,6 +4,7 @@ import 'package:balansing/screens/Kader/Recap/EditRecapI.dart';
 import 'package:provider/provider.dart';
 import 'package:balansing/providers/KaderProvider.dart'; // Import RiwayatProvider
 import 'package:balansing/models/filter_model.dart'; // Import FilterModel
+import 'package:balansing/screens/Kader/kader_cek_anak_screen.dart';
 
 // Helper for status data (can be defined globally or in a utilities file)
 class ChildStatusData {
@@ -23,6 +24,10 @@ class ChildCard extends StatefulWidget {
   final String stunting;
   final String jenisKelamin;
   final String? id; // Tambahkan id jika diperlukan
+  final String namaIbu;
+  final String tanggal;
+  final String? anakId;
+  final bool isAnakIbu;
 
   const ChildCard({
     super.key,
@@ -34,6 +39,10 @@ class ChildCard extends StatefulWidget {
     required this.stunting,
     required this.jenisKelamin,
     required this.id,
+    required this.namaIbu,
+    required this.tanggal,
+    this.anakId,
+    this.isAnakIbu = false,
   });
 
   @override
@@ -87,23 +96,10 @@ class _ChildCardState extends State<ChildCard> {
     final ChildStatusData? currentStatus = _statusMap[statusType];
 
     return GestureDetector(
-        onTap: () async {
-          print(widget.id);
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => EditRecapI(id: widget.id),
-            ),
-          );
-
-          if (!filterModel.filter) {
-            Provider.of<RiwayatProvider>(context, listen: false)
-                .fetchChildrenData();
-          } else {
-            Provider.of<RiwayatProvider>(context, listen: false)
-                .filterChildrenByMonth(
-                    filterModel.month, filterModel.year, filterModel.count);
-          }
+        onTap: () {
+          setState(() {
+            _showDetails = !_showDetails;
+          });
         },
         child: Container(
           width: width * 0.9,
@@ -124,13 +120,40 @@ class _ChildCardState extends State<ChildCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                widget.nama,
-                style: GoogleFonts.poppins(
-                  fontSize: height * 0.025,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.nama,
+                          style: GoogleFonts.poppins(
+                            fontSize: height * 0.025,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                        Text(
+                          "anak ibu ${widget.namaIbu}",
+                          style: GoogleFonts.poppins(
+                            fontSize: height * 0.015,
+                            color: const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    widget.tanggal.length >= 10 ? widget.tanggal.substring(0, 10) : widget.tanggal,
+                    style: GoogleFonts.poppins(
+                      fontSize: height * 0.015,
+                      color: const Color(0xFF64748B),
+                    ),
+                  ),
+                ],
               ),
               SizedBox(height: height * 0.01),
               AnimatedCrossFade(
@@ -147,6 +170,72 @@ class _ChildCardState extends State<ChildCard> {
                     _buildInfoRow(
                         context, Icons.monitor_weight, _getMeasurements()),
                     SizedBox(height: height * 0.015),
+                    if (widget.isAnakIbu && widget.anakId != null)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => KaderCekAnakScreen(id: widget.anakId!),
+                              ),
+                            );
+                            if (!filterModel.filter) {
+                              Provider.of<RiwayatProvider>(context, listen: false).fetchChildrenData();
+                            } else {
+                              Provider.of<RiwayatProvider>(context, listen: false).filterChildrenByMonth(
+                                  filterModel.month, filterModel.year, filterModel.count);
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF9FC86A),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8.0),
+                            ),
+                          ),
+                          child: Text(
+                            "Cek Anak",
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (!widget.isAnakIbu)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => EditRecapI(id: widget.id),
+                              ),
+                            );
+                            if (!filterModel.filter) {
+                              Provider.of<RiwayatProvider>(context, listen: false).fetchChildrenData();
+                            } else {
+                              Provider.of<RiwayatProvider>(context, listen: false).filterChildrenByMonth(
+                                  filterModel.month, filterModel.year, filterModel.count);
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF64748B),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8.0),
+                            ),
+                          ),
+                          child: Text(
+                            "Edit Data",
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
                 secondChild: Container(),

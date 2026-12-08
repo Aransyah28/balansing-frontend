@@ -18,12 +18,12 @@ class _MakananRecomendationScreenState
   // Map untuk menyimpan nama tampilan dari setiap kategori
   final Map<String, String> _labelNames = {
     "makanan_berpati": "Sumber Karbohidrat",
-    "kacang_legume": "Kacang legume",
-    "produk_susu": "Produk susu",
-    "daging": "Produk daging",
-    "telur": "Telur",
-    "buah_sayur_lainnya": "Buah dan sayur lainnya",
-    "buah_sayur_vitA": "Buah dan sayur vitamin A",
+    "daging": "Daging & Olahannya (Protein & Zat Besi)",
+    "telur": "Telur (Protein)",
+    "produk_susu": "Produk Susu (Protein)",
+    "kacang_legume": "Kacang-kacangan (Protein Nabati)",
+    "buah_sayur_vitA": "Sayur & Buah Kaya Vitamin A (Vitamin dan Mineral)",
+    "buah_sayur_lainnya": "Sayur & Buah Lainnya (Vitamin dan Mineral)",
   };
 
   String _activeButton = 'Rekomendasi';
@@ -152,8 +152,12 @@ Jika Anda melihat tanda-tanda ini, segera lakukan pengukuran dan konsultasikan d
     }
 
     return Scaffold(
-      body: SingleChildScrollView(
-        child: Container(
+      body: RefreshIndicator(
+        onRefresh: _loadRekomendasi,
+        color: const Color(0xFF9FC86A),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Container(
           color: Colors.white,
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -299,12 +303,14 @@ Jika Anda melihat tanda-tanda ini, segera lakukan pengukuran dan konsultasikan d
                                 size: width * 0.05,
                               ),
                               SizedBox(width: width * 0.03),
-                              Text(
-                                _labelNames[key]!,
-                                style: GoogleFonts.poppins(
-                                  fontSize: width * 0.04,
-                                  fontWeight: FontWeight.w400,
-                                  color: textColor,
+                              Expanded(
+                                child: Text(
+                                  _labelNames[key]!,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: width * 0.04,
+                                    fontWeight: FontWeight.w400,
+                                    color: textColor,
+                                  ),
                                 ),
                               ),
                             ],
@@ -418,6 +424,7 @@ Jika Anda melihat tanda-tanda ini, segera lakukan pengukuran dan konsultasikan d
             ],
           ),
         ),
+      ),
       ),
     );
   }

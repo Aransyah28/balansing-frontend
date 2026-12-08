@@ -14,13 +14,13 @@ class MakananConfirmScreen extends StatefulWidget {
 class _MakananConfirmScreenState extends State<MakananConfirmScreen> {
   // A map to hold the Indonesian display names for each label.
   final Map<String, String> _labelNames = {
-    "makanan_berpati": "Makanan berpati",
-    "daging": "Daging",
-    "telur": "Telur",
-    "produk_susu": "Produk susu",
-    "kacang_legume": "Kacang legume",
-    "buah_sayur_vitA": "Sayur dan buah vitamin A",
-    "buah_sayur_lainnya": "Sayur dan buah lainnya",
+    "makanan_berpati": "Sumber Karbohidrat",
+    "daging": "Daging & Olahannya (Protein & Zat Besi)",
+    "telur": "Telur (Protein)",
+    "produk_susu": "Produk Susu (Protein)",
+    "kacang_legume": "Kacang-kacangan (Protein Nabati)",
+    "buah_sayur_vitA": "Sayur & Buah Kaya Vitamin A (Vitamin dan Mineral)",
+    "buah_sayur_lainnya": "Sayur & Buah Lainnya (Vitamin dan Mineral)",
   };
 
   // State variables to manage the two lists of food items.

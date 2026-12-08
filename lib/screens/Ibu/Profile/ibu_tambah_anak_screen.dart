@@ -6,6 +6,7 @@ import 'package:balansing/models/user_model.dart';
 import 'package:balansing/services/ibu_services.dart';
 import 'package:provider/provider.dart';
 import 'package:balansing/providers/IbuProvider.dart';
+import 'package:balansing/screens/Ibu/Profile/ibu_tambah_anak_II_screen.dart';
 
 class IbuTambahAnak extends StatefulWidget {
   const IbuTambahAnak({super.key});
@@ -48,66 +49,43 @@ class _IbuTambahAnakState extends State<IbuTambahAnak> {
     _hitungDanIsiUmur();
   }
 
-  void postDataAnak() async {
-  // Tampilkan indikator loading atau semacamnya jika diperlukan
-  // showLoadingIndicator();
-
-  // 1. Kumpulkan data dari controllers dan state
-  final Map<String, dynamic> dataAnak = {
-    "email": User.instance.email,
-    "nama": _namaAnakController.text,
-    "usia": _selectedDate?.toUtc().toIso8601String(),
-    "jenisKelamin": _selectedGender,
-    "beratBadan": double.tryParse(_bbController.text) ?? 0.0,
-    "tinggiBadan": double.tryParse(_tbController.text) ?? 0.0,
-    "bbLahir": double.tryParse(_bblController.text) ?? 0.0,
-    "tbLahir": double.tryParse(_tblController.text) ?? 0.0
-    // Tambahkan data lain sesuai kebutuhan backend, misalnya 'kaderId'
-    // "kaderId": User.instance.kaderId,
-  };
-
-  try {
-    // 2. Memanggil fungsi postAnakIbu yang telah Anda buat
-    final responseData = await IbuServices().postAnakIbu(dataAnak);
-    print('Data berhasil diunggah: $responseData');
+  void _lanjutkanKeLangkahDua() {
+    int totalBulan = (int.tryParse(_tahunController.text) ?? 0) * 12 + (int.tryParse(_bulanController.text) ?? 0);
     
-    // 3. Jika berhasil, tampilkan SnackBar sukses
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Data anak berhasil ditambahkan!',
-          style: TextStyle(color: Colors.white),
+    if (totalBulan > 60) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            "Data anak tidak dapat ditambahkan karena anak berumur lebih dari 5 tahun (60 bulan).",
+            style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w500),
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
         ),
-        backgroundColor: Color(0xFF9FC86A),
-        behavior: SnackBarBehavior.floating,
+      );
+      return;
+    }
+
+    // 1. Kumpulkan data dari controllers dan state
+    final Map<String, dynamic> dataAnak = {
+      "email": User.instance.email,
+      "nama": _namaAnakController.text,
+      "usia": _selectedDate?.toUtc().toIso8601String(),
+      "jenisKelamin": _selectedGender,
+      "beratBadan": double.tryParse(_bbController.text.replaceAll(',', '.')) ?? 0.0,
+      "tinggiBadan": double.tryParse(_tbController.text.replaceAll(',', '.')) ?? 0.0,
+      "bbLahir": double.tryParse(_bblController.text.replaceAll(',', '.')) ?? 0.0,
+      "tbLahir": double.tryParse(_tblController.text.replaceAll(',', '.')) ?? 0.0
+    };
+
+    // 2. Navigasi ke Langkah 2 dengan mengirimkan dataAnak
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => IbuTambahAnakIIScreen(dataAnak: dataAnak),
       ),
     );
-    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
-    profileProvider.fetchProfile(User.instance.email);
-    Navigator.pop(context);
-
-    // Lanjutkan ke halaman berikutnya jika diperlukan
-    // Navigator.push(...);
-    
-  } catch (e) {
-    // 4. Jika gagal, tangani error dan tampilkan SnackBar error
-    print('Gagal mengunggah data: $e');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Gagal menambahkan data: ${e.toString()}',
-          style: const TextStyle(color: Colors.white),
-        ),
-        backgroundColor: Colors.red,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  } finally {
-    // Sembunyikan indikator loading
-    // hideLoadingIndicator();
   }
-}
-
 
   void _resetDatatoModel() {
     _selectedDate = DateTime.now();
@@ -813,8 +791,7 @@ class _IbuTambahAnakState extends State<IbuTambahAnak> {
                 Expanded(
                   child:ElevatedButton(
                     onPressed: ButtonActive ? () {
-                      postDataAnak();
-
+                      _lanjutkanKeLangkahDua();
                     } : null, // Tombol tidak bisa ditekan saat `onPressed` adalah `null`
                     style: ElevatedButton.styleFrom(
                       // Properti `backgroundColor` juga bisa diatur secara dinamis

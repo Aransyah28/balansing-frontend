@@ -101,8 +101,8 @@ class _KaderTambahIState extends State<KaderTambahI> {
     _anakKader.namaAnak = _namaAnakController.text;
     _anakKader.umurTahun = int.tryParse(_tahunController.text);
     _anakKader.umurBulan = int.tryParse(_bulanController.text);
-    _anakKader.beratBadan = double.tryParse(_bbController.text);
-    _anakKader.tinggiBadan = double.tryParse(_tbController.text);
+    _anakKader.beratBadan = double.tryParse(_bbController.text.replaceAll(',', '.'));
+    _anakKader.tinggiBadan = double.tryParse(_tbController.text.replaceAll(',', '.'));
     _anakKader.jenisKelamin = _selectedGender;
 
     debugPrint('Data AnakKader yang disimpan:');

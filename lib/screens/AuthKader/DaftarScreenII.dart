@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:balansing/screens/AuthKader/ConfirmDaftar.dart';
 import 'package:balansing/models/kader_model.dart'; // Ensure this path is correct
 import 'package:balansing/services/auth_services.dart'; // <-- IMPORT YOUR AUTH SERVICE HERE
+import 'package:balansing/widgets/posyandu_cascading_dropdown.dart';
+import 'package:balansing/models/posyandu_model.dart';
 
 class DaftarscreenII extends StatefulWidget {
   final String initialEmail;
@@ -19,41 +21,18 @@ class DaftarscreenII extends StatefulWidget {
 }
 
 class _DaftarScreenStateII extends State<DaftarscreenII> {
-  final TextEditingController _puskesmasController = TextEditingController();
-  final TextEditingController _posyanduController = TextEditingController(); // Added Posyandu Controller
-  final TextEditingController _provinsiController = TextEditingController();
-  final TextEditingController _kotaController = TextEditingController();
-  final TextEditingController _kecamatanController = TextEditingController();
-  final TextEditingController _kelurahanController = TextEditingController();
-  final TextEditingController _rtController = TextEditingController();
-  final TextEditingController _rwController = TextEditingController();
+  Posyandu? _selectedPosyandu;
 
   final AuthService _authService = AuthService(); // <-- Instantiate your AuthService
 
   @override
   void initState() {
     super.initState();
-    _puskesmasController.addListener(_updateButtonState);
-    _posyanduController.addListener(_updateButtonState); // Add listener for posyandu
-    _provinsiController.addListener(_updateButtonState);
-    _kotaController.addListener(_updateButtonState);
-    _kecamatanController.addListener(_updateButtonState);
-    _kelurahanController.addListener(_updateButtonState);
-    _rtController.addListener(_updateButtonState);
-    _rwController.addListener(_updateButtonState);
     _updateButtonState();
   }
 
   @override
   void dispose() {
-    _puskesmasController.dispose();
-    _posyanduController.dispose(); // Dispose posyandu controller
-    _provinsiController.dispose();
-    _kotaController.dispose();
-    _kecamatanController.dispose();
-    _kelurahanController.dispose();
-    _rtController.dispose();
-    _rwController.dispose();
     super.dispose();
   }
 
@@ -61,14 +40,7 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
 
   void _updateButtonState() {
     setState(() {
-      _buttonEnabled = _puskesmasController.text.isNotEmpty &&
-          _provinsiController.text.isNotEmpty &&
-          _kotaController.text.isNotEmpty &&
-          _kecamatanController.text.isNotEmpty &&
-          _kelurahanController.text.isNotEmpty &&
-          _rtController.text.isNotEmpty &&
-          _rwController.text.isNotEmpty &&
-          _posyanduController.text.isNotEmpty; // Added posyandu to validation
+      _buttonEnabled = _selectedPosyandu != null;
     });
   }
 
@@ -80,14 +52,15 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
     final Kader completeKaderData = Kader(
       email: widget.initialEmail,
       password: widget.initialPassword,
-      namaPuskesmas: _puskesmasController.text,
-      namaPosyandu: _posyanduController.text, // Pass posyandu text
-      provinsi: _provinsiController.text,
-      kota: _kotaController.text,
-      kecamatan: _kecamatanController.text,
-      kelurahan: _kelurahanController.text,
-      rt: _rtController.text,
-      rw: _rwController.text,
+      namaPuskesmas: _selectedPosyandu!.namaPuskesmas,
+      namaPosyandu: _selectedPosyandu!.namaPosyandu,
+      provinsi: _selectedPosyandu!.provinsi ?? '-',
+      kota: _selectedPosyandu!.kota ?? '-',
+      kecamatan: _selectedPosyandu!.kecamatan ?? '-',
+      kelurahan: _selectedPosyandu!.kelurahan,
+      rt: _selectedPosyandu!.rt ?? '-',
+      rw: _selectedPosyandu!.rw ?? '-',
+      posyanduId: _selectedPosyandu!.id,
     );
 
     // Debugging: Print all data from the complete Kader object
@@ -293,216 +266,14 @@ class _DaftarScreenStateII extends State<DaftarscreenII> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 SizedBox(height: height * 0.015),
-                                Text(
-                                  "Nama puskesmas",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                PosyanduCascadingDropdown(
+                                  onPosyanduSelected: (posyandu) {
+                                    setState(() {
+                                      _selectedPosyandu = posyandu;
+                                    });
+                                    _updateButtonState();
+                                  },
                                 ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _puskesmasController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan nama puskesmas",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
-                                // --- Input for Nama Posyandu ---
-                                Text(
-                                  "Nama Posyandu",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _posyanduController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan nama Posyandu",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
-                                // --- End of Input for Nama Posyandu ---
-                                Text(
-                                  "Provinsi",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _provinsiController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan nama Provinsi",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
-                                Text(
-                                  "Kota",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _kotaController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan nama kota",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
-                                Text(
-                                  "Kecamatan",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _kecamatanController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan nama kecamatan",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
-                                Text(
-                                  "Kelurahan",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _kelurahanController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan nama kelurahan",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
-                                Text(
-                                  "RT",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _rtController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan RT",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
-                                Text(
-                                  "RW",
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.black,
-                                    fontSize: width * 0.035,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.01),
-                                TextField(
-                                  controller: _rwController,
-                                  onChanged: (_) => _updateButtonState(),
-                                  decoration: InputDecoration(
-                                    hintText: "Masukan RW",
-                                    hintStyle: GoogleFonts.poppins(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8.0),
-                                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                                    ),
-                                    contentPadding:
-                                        const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-                                  ),
-                                ),
-                                SizedBox(height: height * 0.02),
                               ],
                             ),
                           ),

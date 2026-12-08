@@ -20,14 +20,24 @@ class _IbuMakananScreenState extends State<IbuArtikelScreen> {
     _articlesFuture = IbuServices().getArticle();
   }
 
+  Future<void> _refreshArticles() async {
+    setState(() {
+      _articlesFuture = IbuServices().getArticle();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     double height = MediaQuery.of(context).size.height;
     double width = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      body: SingleChildScrollView(
-        child: Container(
+      body: RefreshIndicator(
+        onRefresh: _refreshArticles,
+        color: const Color(0xFF9FC86A),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Container(
           color: Colors.white,
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 24),
@@ -150,6 +160,7 @@ class _IbuMakananScreenState extends State<IbuArtikelScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -40,8 +40,10 @@ class RecapProvider with ChangeNotifier {
           stuntingStatus: data['stunting'],
           hasAnemia: data['anemia'] as bool,
           id: data['kodeRecap'],
-          childNumber: index + 1,
+          childNumber: data['childNumber'] ?? (index + 1),
           anakId: data['id'],
+          tanggal: data['tanggal'] != null ? DateTime.tryParse(data['tanggal']) : null,
+          isEditable: data['isEditable'] ?? false,
         );
       }).toList();
     } catch (e) {
@@ -131,6 +133,7 @@ class DashboardIbuProvider with ChangeNotifier {
   DashboardData? get data => _data;
   bool get isLoading => _isLoading;
   String? get error => _error;
+  String get jadwalResetBerikutnya => "Tidak Diketahui"; // Added missing getter
 
   void setError(String message) {
     _error = message;
@@ -207,6 +210,32 @@ class RecapIbuProvider with ChangeNotifier {
       _isSubmitting = false;
       notifyListeners();
       // Lemparkan error agar Widget bisa menangkapnya dan menampilkan Snackbar error
+      throw Exception(e.toString());
+    }
+  }
+
+  Future<Map<String, dynamic>> editRecapData({
+    required String id,
+    required Map<String, dynamic> dataAnak,
+  }) async {
+    _isSubmitting = true;
+    notifyListeners(); 
+
+    try {
+      final response = await IbuServices().editRecapAnak(id, dataAnak);
+      _recapResponse = response;
+
+      final kodeRecap = response['updatedRecap']['kodeRecap'];
+      final response2 = await IbuServices().generateRekomendasi(kodeRecap);
+
+      _isSubmitting = false;
+      notifyListeners();
+
+      return response;
+    } catch (e) {
+      print("Gagal mengedit data di provider: $e");
+      _isSubmitting = false;
+      notifyListeners();
       throw Exception(e.toString());
     }
   }

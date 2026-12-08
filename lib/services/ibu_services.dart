@@ -5,6 +5,7 @@ import 'package:balansing/models/user_model.dart';
 import 'package:path/path.dart' as p;
 //import 'package:balansing/models/kader_model.dart'; 
 import 'package:flutter_dotenv/flutter_dotenv.dart'; // Import paket
+import 'package:balansing/services/network_error_handler.dart';
 
 
 class IbuServices {
@@ -29,12 +30,13 @@ Future<List<dynamic>> getMonthlyRecap(String id, int month, int year) async {
       return responseData;
     } else {
       final Map<String, dynamic> errorBody = jsonDecode(response.body);
-      throw Exception('Gagal mendapatkan data anak. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+      throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
     }
   } catch (e) {
-    print('Terjadi kesalahan saat mendapatkan data anak: $e');
-    throw Exception('Terjadi kesalahan jaringan atau server: $e');
-  }
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
+    }
 }
 
 Future<List<Map<String, dynamic>>> getArticle() async {
@@ -54,12 +56,13 @@ Future<List<Map<String, dynamic>>> getArticle() async {
       return responseData.cast<Map<String, dynamic>>();
     } else {
       final Map<String, dynamic> errorBody = jsonDecode(response.body);
-      throw Exception('Gagal mendapatkan data artikel. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+      throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
     }
   } catch (e) {
-    print('Terjadi kesalahan saat mendapatkan data artikel: $e');
-    throw Exception('Terjadi kesalahan jaringan atau server: $e');
-  }
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
+    }
 }
 
 Future<Map<String, dynamic>> getDetailArticle(String id) async {
@@ -79,11 +82,12 @@ Future<Map<String, dynamic>> getDetailArticle(String id) async {
         return responseData;
       } else {
         final Map<String, dynamic> errorBody = jsonDecode(response.body);
-        throw Exception('Gagal mendapatkan data artikel. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+        throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
       }
     } catch (e) {
-      print('Terjadi kesalahan saat mendapatkan data artikel: $e');
-      throw Exception('Terjadi kesalahan jaringan atau server: $e');
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
     }
   }
 
@@ -108,8 +112,8 @@ Future<List<dynamic>> cekMakanan(String filePath) async {
     );
     request.files.add(file);
 
-    // 4. Kirim request dan tunggu respons
-    final response = await request.send();
+    // 4. Kirim request dan tunggu respons dengan timeout 30 detik
+    final response = await request.send().timeout(const Duration(seconds: 30));
 
     // 5. Baca respons dari stream
     final responseBody = await response.stream.bytesToString();
@@ -120,18 +124,19 @@ Future<List<dynamic>> cekMakanan(String filePath) async {
       return responseData;
     } else {
       final Map<String, dynamic> errorBody = jsonDecode(responseBody);
-      throw Exception('Gagal memproses gambar. Status: ${response.statusCode}, Pesan: ${errorBody['error'] ?? 'Tidak ada pesan error'}');
+      throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
     }
   } catch (e) {
-    print('Terjadi kesalahan saat mengunggah file: $e');
-    throw Exception('Terjadi kesalahan jaringan atau server: $e');
-  }
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
+    }
 }
 
   // Mengubah tipe kembalian menjadi Future<Map<String, dynamic>>
   Future<Map<String, dynamic>> getIbu(String email) async {
-    final url = Uri.parse('$_baseUrl/profile/$email');
-    print(url);
+    final String emailParam = email.isEmpty ? 'null' : email;
+    final url = Uri.parse('$_baseUrl/profile/$emailParam');
     try {
       final response = await http.get(
         url,
@@ -142,20 +147,19 @@ Future<List<dynamic>> cekMakanan(String filePath) async {
       ).timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
-        // Melakukan jsonDecode di sini
         return jsonDecode(response.body);
       } else {
         final Map<String, dynamic> errorBody = jsonDecode(response.body);
-        throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Gagal mendapatkan profil kader (Status ${response.statusCode})');
+        throw Exception(NetworkErrorHandler.parseError(errorBody['message'] ?? errorBody['error'], statusCode: response.statusCode));
       }
     } catch (e) {
-      print('Terjadi kesalahan saat mendapatkan profil kader: $e');
-      throw Exception('$e');
+      throw Exception(NetworkErrorHandler.parseError(e));
     }
   }
 
   Future<List<Map<String, dynamic>>> getAllAnak(String email) async {
-    final url = Uri.parse('$_baseUrl/anak/$email');
+    final String emailParam = email.isEmpty ? 'null' : email;
+    final url = Uri.parse('$_baseUrl/anak/$emailParam');
     try {
       final response = await http.get(
         url,
@@ -170,68 +174,63 @@ Future<List<dynamic>> cekMakanan(String filePath) async {
         if (decoded is List) {
           return List<Map<String, dynamic>>.from(decoded.map((x) => Map<String, dynamic>.from(x)));
         } else if (decoded is Map && decoded.containsKey('message')) {
-          return []; // Jika tidak ada anak, return list kosong
+          return [];
         }
         return [];
       } else {
         final Map<String, dynamic> errorBody = jsonDecode(response.body);
-        throw Exception('Gagal mendapatkan recap kader. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+        throw Exception(NetworkErrorHandler.parseError(errorBody['message'] ?? errorBody['error'], statusCode: response.statusCode));
       }
     } catch (e) {
-      print('Terjadi kesalahan saat mendapatkan recap kader: $e');
-      throw Exception('Terjadi kesalahan jaringan atau server: $e');
+      throw Exception(NetworkErrorHandler.parseError(e));
     }
   }
 
   Future<Map<String, dynamic>> getDetailAnak(String id) async {
-  final url = Uri.parse('$_baseUrl/anakDetail/$id');
-  try {
-    final response = await http.get(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${User.instance.token}',
-      },
-    ).timeout(const Duration(seconds: 15));
+    final url = Uri.parse('$_baseUrl/anakDetail/$id');
+    try {
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${User.instance.token}',
+        },
+      ).timeout(const Duration(seconds: 15));
 
-    if (response.statusCode == 200) {
-      // Decode body sebagai Map<String, dynamic> karena API mengembalikan objek tunggal
-      final Map<String, dynamic> responseData = jsonDecode(response.body);
-      return responseData;
-    } else {
-      final Map<String, dynamic> errorBody = jsonDecode(response.body);
-      throw Exception('Gagal mendapatkan data anak. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = jsonDecode(response.body);
+        return responseData;
+      } else {
+        final Map<String, dynamic> errorBody = jsonDecode(response.body);
+        throw Exception(NetworkErrorHandler.parseError(errorBody['message'] ?? errorBody['error'], statusCode: response.statusCode));
+      }
+    } catch (e) {
+      throw Exception(NetworkErrorHandler.parseError(e));
     }
-  } catch (e) {
-    print('Terjadi kesalahan saat mendapatkan data anak: $e');
-    throw Exception('Terjadi kesalahan jaringan atau server: $e');
   }
-}
 
-Future<Map<String, dynamic>> getDataDashboard(String id) async {
-  final url = Uri.parse('$_baseUrl/dashboard/$id');
-  try {
-    final response = await http.get(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${User.instance.token}',
-      },
-    ).timeout(const Duration(seconds: 15));
+  Future<Map<String, dynamic>> getDataDashboard(String id) async {
+    final url = Uri.parse('$_baseUrl/dashboard/$id');
+    try {
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${User.instance.token}',
+        },
+      ).timeout(const Duration(seconds: 15));
 
-    if (response.statusCode == 200) {
-      // Decode body sebagai Map<String, dynamic> karena API mengembalikan objek tunggal
-      final Map<String, dynamic> responseData = jsonDecode(response.body);
-      return responseData;
-    } else {
-      final Map<String, dynamic> errorBody = jsonDecode(response.body);
-      throw Exception('Gagal mendapatkan data anak. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = jsonDecode(response.body);
+        return responseData;
+      } else {
+        final Map<String, dynamic> errorBody = jsonDecode(response.body);
+        throw Exception(NetworkErrorHandler.parseError(errorBody['message'] ?? errorBody['error'], statusCode: response.statusCode));
+      }
+    } catch (e) {
+      throw Exception(NetworkErrorHandler.parseError(e));
     }
-  } catch (e) {
-    print('Terjadi kesalahan saat mendapatkan data anak: $e');
-    throw Exception('Terjadi kesalahan jaringan atau server: $e');
   }
-}
 
 Future<Map<String, dynamic>> getDashboardAnak(String id) async {
   final url = Uri.parse('$_baseUrl/allRecapAnak/$id');
@@ -250,12 +249,13 @@ Future<Map<String, dynamic>> getDashboardAnak(String id) async {
       return responseData;
     } else {
       final Map<String, dynamic> errorBody = jsonDecode(response.body);
-      throw Exception('Gagal mendapatkan data anak. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+      throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
     }
   } catch (e) {
-    print('Terjadi kesalahan saat mendapatkan data anak: $e');
-    throw Exception('Terjadi kesalahan jaringan atau server: $e');
-  }
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
+    }
 }
 
 Future<Map<String, dynamic>> getDetailRecap(String id) async {
@@ -275,12 +275,13 @@ Future<Map<String, dynamic>> getDetailRecap(String id) async {
       return responseData;
     } else {
       final Map<String, dynamic> errorBody = jsonDecode(response.body);
-      throw Exception('Gagal mendapatkan data anak. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+      throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
     }
   } catch (e) {
-    print('Terjadi kesalahan saat mendapatkan data anak: $e');
-    throw Exception('Terjadi kesalahan jaringan atau server: $e');
-  }
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
+    }
 }
 
   Future<Map<String, dynamic>> postAnakIbu(Map<String, dynamic> data) async {
@@ -302,8 +303,9 @@ Future<Map<String, dynamic>> getDetailRecap(String id) async {
         throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Gagal mengupload data anak (Status ${response.statusCode})');
       }
     } catch (e) {
-      print('Terjadi kesalahan saat mengupload data anak: $e');
-      throw Exception('$e');
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
     }
   }
 
@@ -323,10 +325,62 @@ Future<Map<String, dynamic>> getDetailRecap(String id) async {
         return jsonDecode(response.body);
       } else {
         final Map<String, dynamic> errorBody = jsonDecode(response.body);
-        throw Exception('Gagal mengupload anak Ibu. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
-      }}catch (e) {
-      print('Terjadi kesalahan saat memperbarui profil kader: $e');
-      throw Exception('Terjadi kesalahan jaringan atau server: $e');
+        throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
+      }
+    } catch (e) {
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
+    }
+  }
+
+  Future<Map<String, dynamic>> editRecapAnak(String id, Map<String, dynamic> data) async {
+    final url = Uri.parse('$_baseUrl/recap/$id');
+    try {
+      final response = await http.put(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${User.instance.token}',
+        },
+        body: jsonEncode(data),
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        final Map<String, dynamic> errorBody = jsonDecode(response.body);
+        throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
+      }
+    } catch (e) {
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
+    }
+  }
+
+  Future<Map<String, dynamic>> postRecapKader(Map<String, dynamic> data) async {
+    final url = Uri.parse('$_baseUrl/recap-kader');
+    try {
+      final response = await http.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${User.instance.token}',
+        },
+        body: jsonEncode(data),
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode == 201) {
+        return jsonDecode(response.body);
+      } else {
+        final Map<String, dynamic> errorBody = jsonDecode(response.body);
+        throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
+      }
+    } catch (e) {
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
     }
   }
 
@@ -347,12 +401,13 @@ Future<Map<String, dynamic>> getDetailRecap(String id) async {
       return responseData;
     } else {
       final Map<String, dynamic> errorBody = jsonDecode(response.body);
-      throw Exception('Gagal mendapatkan data anak. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+      throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
     }
   } catch (e) {
-    print('Terjadi kesalahan saat mendapatkan data anak: $e');
-    throw Exception('Terjadi kesalahan jaringan atau server: $e');
-  }
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
+    }
 }
 
   Future<Map<String, dynamic>> editAnakIbu(Map<String, dynamic> data) async {
@@ -371,10 +426,11 @@ Future<Map<String, dynamic>> getDetailRecap(String id) async {
         return jsonDecode(response.body);
       } else {
         final Map<String, dynamic> errorBody = jsonDecode(response.body);
-        throw Exception('Gagal mengupload anak kader. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
-      }}catch (e) {
-      print('Terjadi kesalahan saat memperbarui profil kader: $e');
-      throw Exception('Terjadi kesalahan jaringan atau server: $e');
+        throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
+      }} catch (e) {
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
     }
   }
 
@@ -397,11 +453,12 @@ Future<Map<String, dynamic>> getDetailRecap(String id) async {
       } else {
         final Map<String, dynamic> errorBody = jsonDecode(response.body);
         throw Exception(
-            'Gagal melakukan analisis makanan. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+            'Gagal melakukan analisis makanan. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? errorBody['error'] ?? 'Tidak ada pesan error'}');
       }
     } catch (e) {
-      print('Terjadi kesalahan saat melakukan analisis makanan: $e');
-      throw Exception('Terjadi kesalahan jaringan atau server: $e');
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
     }
   }
 
@@ -430,11 +487,12 @@ Future<Map<String, dynamic>> getDetailRecap(String id) async {
       } else {
         final Map<String, dynamic> errorBody = jsonDecode(response.body);
         throw Exception(
-            'Gagal melakukan analisis sanitasi. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+            'Gagal melakukan analisis sanitasi. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? errorBody['error'] ?? 'Tidak ada pesan error'}');
       }
     } catch (e) {
-      print('Terjadi kesalahan saat melakukan analisis sanitasi: $e');
-      throw Exception('Terjadi kesalahan jaringan atau server: $e');
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
     }
   }
 
@@ -454,10 +512,11 @@ Future<Map<String, dynamic>> getDetailRecap(String id) async {
         return jsonDecode(response.body);
       } else {
         final Map<String, dynamic> errorBody = jsonDecode(response.body);
-        throw Exception('Gagal mengupload anak kader. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
-      }}catch (e) {
-      print('Terjadi kesalahan saat memperbarui profil kader: $e');
-      throw Exception('Terjadi kesalahan jaringan atau server: $e');
+        throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
+      }} catch (e) {
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
     }
   }
 
@@ -479,11 +538,12 @@ Future<Map<String, dynamic>> getDetailRecap(String id) async {
         return jsonDecode(response.body);
       } else {
         final Map<String, dynamic> errorBody = jsonDecode(response.body);
-        throw Exception('Gagal memperbarui profil kader. Status: ${response.statusCode}, Pesan: ${errorBody['message'] ?? 'Tidak ada pesan error'}');
+        throw Exception(errorBody['message'] ?? errorBody['error'] ?? 'Terjadi kesalahan pada server');
       }
     } catch (e) {
-      print('Terjadi kesalahan saat memperbarui profil kader: $e');
-      throw Exception('Terjadi kesalahan jaringan atau server: $e');
+      if (e is Exception) rethrow;
+      print('Terjadi kesalahan: $e');
+      throw Exception('Terjadi kesalahan jaringan atau server. Periksa koneksi Anda.');
     }
   }
 

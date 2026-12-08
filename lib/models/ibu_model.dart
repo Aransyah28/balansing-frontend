@@ -11,6 +11,7 @@ class Ibu {
   String rt; // Menggunakan String untuk RT karena bisa ada "001", "01A", dll.
   String rw; // Menggunakan String untuk RW karena bisa ada "001", "01B", dll.
   String alamat;
+  String? posyanduId;
 
   Ibu({
     required this.email,
@@ -25,11 +26,11 @@ class Ibu {
     required this.rt,
     required this.rw,
     required this.alamat,
+    this.posyanduId,
   });
 
   Map<String, dynamic> toJson() {
-    return {
-      'email': email,
+    final Map<String, dynamic> data = {
       'password': password,
       'noTelp': noTelp,
       'namaIbu': namaIbu,
@@ -42,6 +43,13 @@ class Ibu {
       'rw': rw,
       'alamat': alamat,
     };
+    if (posyanduId != null) {
+      data['posyanduId'] = posyanduId;
+    }
+    if (email.contains('@')) {
+      data['email'] = email;
+    }
+    return data;
   }
 
   factory Ibu.fromJson(Map<String, dynamic> json) {
@@ -57,6 +65,8 @@ class Ibu {
         kelurahan: json['kelurahan']?.toString() ?? '',
         rt: json['rt']?.toString() ?? '',
         rw: json['rw']?.toString() ?? '',
-        alamat: json['alamat']?.toString() ?? '');
+        alamat: json['alamat']?.toString() ?? '',
+        posyanduId: json['posyanduId']?.toString(),
+    );
   }
 }
