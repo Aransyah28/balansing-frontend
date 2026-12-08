@@ -1,6 +1,6 @@
-
 import 'package:balansing/screens/Kader/Beranda/kaderTambahI.dart';
 import 'package:flutter/material.dart';
+import 'package:balansing/services/export_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:fl_chart/fl_chart.dart'; // Untuk fl_chart
 import 'package:balansing/models/filter_model.dart';
@@ -99,9 +99,28 @@ class _BerandaScreenState extends State<BerandaScreen> {
       if (dashboardProvider.isLoading) {
         return const Center(child: CircularProgressIndicator());
       } else if (dashboardProvider.errorMessage != null) {
-        return Center(
-          child: Text('Error: ${dashboardProvider.errorMessage}',
-              style: const TextStyle(color: Colors.red)),
+        return RefreshIndicator(
+          color: const Color(0xFF9FC86A),
+          onRefresh: () async {
+            Provider.of<DashboardProvider>(context, listen: false).fetchDashboardData();
+            Provider.of<DashboardProvider>(context, listen: false).fetchKaderProfile();
+          },
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Text('Error: Gagal memuat profil kader: ${dashboardProvider.errorMessage}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.red)),
+                  ),
+                ),
+              ),
+            ),
+          ),
         );
       } else {
         // Data sudah siap, gunakan untuk membangun UI
@@ -246,7 +265,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                           ],
                         ),
                         SizedBox(height: height * 0.005),
-                        ElevatedButton(
+                        /* ElevatedButton(
                           onPressed: () {
                             print("Test123");
                             Navigator.push(
@@ -271,7 +290,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                               fontWeight: FontWeight.w400,
                             ),
                           ),
-                        ),
+                        ), */
 
                       ],
                     ),
@@ -408,55 +427,76 @@ class _BerandaScreenState extends State<BerandaScreen> {
                             ),
                           ],
                         ),
-                        ElevatedButton(
-                          onPressed: () {
-                            print("Simpan Data");
-                            final dashboardProvider =
-                                Provider.of<DashboardProvider>(context,
-                                    listen: false);
-                            final filterModel = Provider.of<FilterModel>(
-                                context,
-                                listen: false);
+                        const SizedBox(height: 12),
+                        GestureDetector(
+                          onTap: () async {
+                            final riwayatProvider = Provider.of<RiwayatProvider>(context, listen: false);
+                            final data = riwayatProvider.childrenData;
+                            if (data.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Tidak ada data untuk diekspor', style: TextStyle(color: Colors.white)),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                              return;
+                            }
+                            
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Sedang membuat file Excel...', style: TextStyle(color: Colors.white)),
+                                backgroundColor: Color(0xFF64748B),
+                              ),
+                            );
 
-                            if (filterModel.filter) {
-                              dashboardProvider
-                                  .filterDashboardData(filterModel);
-                            } else {
-                              dashboardProvider.fetchDashboardData();
+                            try {
+                              await ExportService.exportRiwayatToExcel(data);
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Berhasil membuat laporan Excel', style: TextStyle(color: Colors.white)),
+                                  backgroundColor: Color(0xFF9FC86A),
+                                ),
+                              );
+                            } catch (e) {
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Gagal: $e', style: const TextStyle(color: Colors.white)),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
                             }
                           },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFF4F9EC),
-                            minimumSize: Size(width * 0.9, height * 0.035),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(5.0),
-                              side: const BorderSide(
-                                color: Color(0xFF9FC86A),
-                                width: 1.0,
-                              ),
+                          child: Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.symmetric(vertical: height * 0.012),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF76A73B).withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFF76A73B).withValues(alpha: 0.5)),
                             ),
-                            padding: EdgeInsets.zero,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                "Simpan Data saat ini",
-                                style: TextStyle(
-                                  color: const Color(0xFF9FC86A),
-                                  fontSize: height * 0.015,
-                                  fontWeight: FontWeight.w600,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Simpan Data saat ini',
+                                  style: GoogleFonts.poppins(
+                                    color: const Color(0xFF76A73B),
+                                    fontSize: height * 0.015,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                Icons.download,
-                                color: const Color(0xFF9FC86A),
-                                size: height * 0.018,
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Icon(
+                                  Icons.download,
+                                  color: const Color(0xFF76A73B),
+                                  size: height * 0.02,
+                                ),
+                              ],
+                            ),
                           ),
-                        )
+                        ),
                       ],
                     ),
                   ),

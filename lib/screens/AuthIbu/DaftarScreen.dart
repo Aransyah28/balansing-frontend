@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 // Jika digunakan untuk navigasi kembali
 import 'package:flutter/services.dart';
 import 'package:balansing/screens/AuthIbu/DaftarScreenII.dart';
-
 class Daftarscreen extends StatefulWidget {
   const Daftarscreen({super.key});
 
@@ -36,6 +35,11 @@ class _DaftarScreenState extends State<Daftarscreen> {
     super.dispose();
   }
 
+  // Cek apakah string murni angka (Nomor HP)
+  bool _isPhoneNumber(String text) {
+    return !text.contains('@') && RegExp(r'^[0-9]+$').hasMatch(text);
+  }
+
   // Fungsi untuk memvalidasi format email atau nomor telepon
   void _validateEmail(String email) {
     bool emailValid = false;
@@ -55,6 +59,8 @@ class _DaftarScreenState extends State<Daftarscreen> {
       _isPasswordLengthValid = password.length >= 8;
     });
   }
+
+  // LOGIKA FIREBASE OTP TELAH DIHAPUS
 
   @override
   Widget build(BuildContext context) {
@@ -477,19 +483,30 @@ class _DaftarScreenState extends State<Daftarscreen> {
                           width: double.infinity,
                           height: height * 0.04,
                           child: ElevatedButton(
-                            onPressed: buttonEnabled
-                                ? () {
-                                    // Logika print data dan jenis
-                                    print("Email: ${_emailController.text}");
-                                    print("Password: ${_passwordController.text}");
-                                    print("Konfirmasi Password: ${_confirmPasswordController.text}");
-
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(builder: (context) => DaftarscreenII(initialEmail: _emailController.text, initialPassword: _passwordController.text,)),
-                                    );
-                                  }
-                                : null, // Tombol nonaktif jika buttonEnabled false
+                              onPressed: buttonEnabled 
+                                  ? () {
+                                      String identifier = _emailController.text.trim();
+                                      if (!identifier.contains('@')) {
+                                        if (identifier.startsWith('0')) {
+                                          identifier = '+62${identifier.substring(1)}';
+                                        } else if (identifier.startsWith('62')) {
+                                          identifier = '+$identifier';
+                                        } else if (!identifier.startsWith('+')) {
+                                          identifier = '+$identifier';
+                                        }
+                                      }
+                                      // BYPASS FIREBASE: Langsung lanjut ke Langkah 2 untuk Email maupun Nomor HP
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => DaftarscreenII(
+                                            initialEmail: identifier,
+                                            initialPassword: _passwordController.text,
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  : null, // Tombol nonaktif jika buttonEnabled false
                             style: ElevatedButton.styleFrom(
                               backgroundColor: buttonColor, // Warna tombol #878b94
                               minimumSize: Size(width * 0.9, height * 0.05),
@@ -498,13 +515,13 @@ class _DaftarScreenState extends State<Daftarscreen> {
                               ),
                             ),
                             child: Text(
-                              "Lanjut",
-                              style: GoogleFonts.poppins(
-                                color: Colors.white,
-                                fontSize: width * 0.03,
-                                fontWeight: FontWeight.w500,
+                                "Lanjut",
+                                style: GoogleFonts.poppins(
+                                  color: Colors.white,
+                                  fontSize: width * 0.03,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
-                            ),
                           ),
                         ),
                         Row(

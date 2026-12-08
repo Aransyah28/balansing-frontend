@@ -24,6 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
   final prefs = await SharedPreferences.getInstance();
   await initializeDateFormatting('id_ID', null);
   await app_user.User.loadFromPrefs();

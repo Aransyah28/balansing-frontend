@@ -152,6 +152,69 @@ class _IbuCekIScreenState extends State<IbuCekIScreen> {
     }
   }
 
+  Future<void> _showConfirmationDialog(BuildContext context) async {
+    final dashboardProvider = Provider.of<DashboardIbuProvider>(context, listen: false);
+    String resetDate = dashboardProvider.jadwalResetBerikutnya;
+
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12.0),
+          ),
+          title: Text(
+            'Konfirmasi Data',
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
+            ),
+          ),
+          content: Text(
+            'Apakah data anak sudah benar?\n\nPengecekan selanjutnya baru dapat dilakukan pada tanggal $resetDate.',
+            style: GoogleFonts.poppins(
+              color: const Color(0xFF64748B),
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              child: Text(
+                'Periksa Lagi',
+                style: GoogleFonts.poppins(
+                  color: Colors.grey,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(dialogContext).pop(); 
+              },
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF9FC86A),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8.0),
+                ),
+              ),
+              child: Text(
+                'Ya, Kirim',
+                style: GoogleFonts.poppins(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(dialogContext).pop(); 
+                _submitRecapData(context); 
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _submitRecapData(BuildContext context) async {
     _setLoading(true);
     final ibuProvider = Provider.of<RecapIbuProvider>(context, listen: false);
@@ -163,8 +226,8 @@ class _IbuCekIScreenState extends State<IbuCekIScreen> {
       "anakId": widget.id,
       "tanggal": _selectedDate?.toUtc().toIso8601String(),
       "usia": _calculateMonth(DateTime.parse(_childData!['usia'])),
-      "beratBadan": double.tryParse(_bbController.text) ?? 0.0,
-      "tinggiBadan": double.tryParse(_tbController.text) ?? 0.0,
+      "beratBadan": double.tryParse(_bbController.text.replaceAll(',', '.')) ?? 0.0,
+      "tinggiBadan": double.tryParse(_tbController.text.replaceAll(',', '.')) ?? 0.0,
       "jenisKelamin": _childData?['jenisKelamin'],
       "konjungtivitaNormal": _konjungtivitaNormal,
       "kukuBersih": _kukuBersih,
@@ -687,9 +750,9 @@ class _IbuCekIScreenState extends State<IbuCekIScreen> {
                             title: "Konjungtiva",
                             question:
                                 "Saat kelopak mata bawah anak ditarik perlahan, apakah warnanya merah segar?",
-                            valueForYes: false,
+                            valueForYes: true,
                             labelForYes: "Merah Segar",
-                            valueForNo: true,
+                            valueForNo: false,
                             labelForNo: "Pucat",
                             groupValue: _konjungtivitaNormal,
                             onChanged: (value) {
@@ -768,9 +831,9 @@ class _IbuCekIScreenState extends State<IbuCekIScreen> {
                             title: "Kuku",
                             question:
                                 "Apakah kuku anak bersih dan tidak rapuh?",
-                            valueForYes: false,
+                            valueForYes: true,
                             labelForYes: "Ya, bersih",
-                            valueForNo: true,
+                            valueForNo: false,
                             labelForNo: "Rapuh/Pucat",
                             groupValue: _kukuBersih,
                             onChanged: (value) {
@@ -912,7 +975,7 @@ class _IbuCekIScreenState extends State<IbuCekIScreen> {
                             return;
                           }
                           print("Tombol Selanjutnya ditekan!");
-                          _submitRecapData(context);
+                          _showConfirmationDialog(context);
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: ButtonActive

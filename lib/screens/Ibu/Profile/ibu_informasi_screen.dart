@@ -56,7 +56,6 @@ class _IbuInformasiScreenState extends State<IbuInformasiScreen> {
 
   Future<void> _fetchKaderProfile() async {
     try {
-      if (User.instance.email.isNotEmpty) {
         Map<String, dynamic> data =
             await _kaderServices.getIbu(User.instance.email);
         print(data);
@@ -78,23 +77,6 @@ class _IbuInformasiScreenState extends State<IbuInformasiScreen> {
           _alamatController.text = data['alamat'] ?? '';
         });
         print("Kader Profile Data: $data");
-      } else {
-        setState(() {
-          _kaderProfileRawData = "Email pengguna tidak tersedia.";
-          // Kosongkan controller jika email tidak tersedia
-          _namaController.text = '';
-          _usiaController.text = '';
-          _noHandphoneController.text = '';
-          _provinsiController.text = '';
-          _kotaController.text = '';
-          _kecamatanController.text = '';
-          _kelurahanController.text = '';
-          _rtController.text = '';
-          _rwController.text = '';
-          _alamatController.text = '';
-        });
-        print("DEBUG: User email is empty, cannot fetch kader profile.");
-      }
     } catch (e) {
       setState(() {
         _kaderProfileRawData = "Gagal memuat profil: $e";
@@ -661,7 +643,7 @@ class _IbuInformasiScreenState extends State<IbuInformasiScreen> {
                         SizedBox(height: height * 0.01),
                         TextField(
                           controller: _alamatController,
-                          keyboardType: TextInputType.number, // Hanya angka
+                          keyboardType: TextInputType.streetAddress, // Ubah dari number ke text
                           decoration: InputDecoration(
                             hintText: "Masukan Alamat",
                             hintStyle: GoogleFonts.poppins(

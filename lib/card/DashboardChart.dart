@@ -117,7 +117,7 @@ class GrowthChartCard extends StatelessWidget {
         color = const Color(0xFFFACC15);
       }
     } else if (TextJenis == 'Tinggi Lahir') {
-      if (beratLahir >= 45) {
+      if (beratLahir >= 48) {
         status2 = 'Normal';
         color = const Color(0xFF76A73B);
       } else {
@@ -153,17 +153,9 @@ class GrowthChartCard extends StatelessWidget {
 
     late String standar;
     if (title2 == 'Berat Lahir') {
-      if (beratLahir >= 2500) {
-        standar = 'Di atas ${beratLahir - 2500}';
-      } else {
-        standar = 'Di bawah ${2500 - beratLahir}';
-      }
+      standar = 'Di atas 2500';
     } else if (title2 == 'Tinggi Lahir') {
-      if (beratLahir >= 45) {
-        standar = 'Di atas ${beratLahir - 45}';
-      } else {
-        standar = 'Di bawah ${45 - beratLahir}';
-      }
+      standar = 'Di atas 48';
     }
 
     return Container(

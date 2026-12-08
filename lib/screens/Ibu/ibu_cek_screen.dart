@@ -30,17 +30,7 @@ class _IbuCekScreenState extends State<IbuCekScreen> {
   final IbuServices _ibuServices = IbuServices();
 
   Future<void> _fetchKaderProfile() async {
-    // Add a check to prevent fetching if email is already empty or data is already being fetched
-    if (User.instance.email.isEmpty) {
-      setState(() {
-        cekDate = false;
-        quizDone = false;
-        datenext = "";
-        datebefore = "";
-      });
-      print("DEBUG: User email is empty, cannot fetch kader profile.");
-      return;
-    }
+    // Backend sekarang menggunakan authId dari token, jadi tidak apa-apa jika email kosong.
 
     // Set initial loading state
     setState(() {

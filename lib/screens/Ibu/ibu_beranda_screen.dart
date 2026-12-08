@@ -335,41 +335,55 @@ class _IbuBerandaScreenState extends State<IbuBerandaScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     if (provider.error != null) {
-      return Center(
-        child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child:
-                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(
-                  "Recap Data Anak Tidak Ditemukan! Mungkin si Kecil belum pernah melakukan pengecekan.",
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                      fontSize: width * 0.04, fontWeight: FontWeight.w600)),
-              SizedBox(
-                height: height * 0.02,
-              ),
-              //   Text(
-              //   provider.error!,
-              //   textAlign: TextAlign.center,
-              //   style: GoogleFonts.poppins(color: Colors.red),
-              // ),
-              SizedBox(
-                height: height * 0.02,
-              ),
-
-              GestureDetector(
-                  onTap: _showAnakSelectionModal,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(
-                      "Pilih Anak ",
-                      style: GoogleFonts.poppins(
-                        fontSize: width * 0.04,
-                        fontWeight: FontWeight.w600,
+      return RefreshIndicator(
+        color: const Color(0xFF9FC86A),
+        onRefresh: () async {
+          await _fetchInitialData();
+        },
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child:
+                        Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(
+                          "Recap Data Anak Tidak Ditemukan! Mungkin si Kecil belum pernah melakukan pengecekan.",
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                              fontSize: width * 0.04, fontWeight: FontWeight.w600)),
+                      SizedBox(
+                        height: height * 0.02,
                       ),
-                    ),
-                    const Icon(Icons.arrow_drop_down, color: Color(0xFF454545)),
-                  ]))
-            ])),
+                      //   Text(
+                      //   provider.error!,
+                      //   textAlign: TextAlign.center,
+                      //   style: GoogleFonts.poppins(color: Colors.red),
+                      // ),
+                      SizedBox(
+                        height: height * 0.02,
+                      ),
+
+                      GestureDetector(
+                          onTap: _showAnakSelectionModal,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Text(
+                              "Pilih Anak ",
+                              style: GoogleFonts.poppins(
+                                fontSize: width * 0.04,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const Icon(Icons.arrow_drop_down, color: Color(0xFF454545)),
+                          ]))
+                    ])),
+              ),
+            ),
+          ),
+        ),
       );
     }
 

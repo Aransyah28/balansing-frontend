@@ -7,6 +7,7 @@ import 'package:balansing/card/RiwayatCard.dart';
 import 'package:balansing/providers/KaderProvider.dart'; // Ubah 'KaderProvider' menjadi 'RiwayatProvider' jika nama file Anda berbeda.
 import 'package:balansing/models/filter_model.dart';
 import 'package:balansing/card/filterModal.dart';
+import 'package:balansing/services/export_service.dart';
 
 class RiwayatScreen extends StatefulWidget {
   const RiwayatScreen({super.key});
@@ -117,7 +118,9 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    GestureDetector(
+                    Row(
+                      children: [
+                        GestureDetector(
                       onTap: () {
                         // Panggil fungsi untuk menampilkan modal
                         _showFilterModal();
@@ -158,6 +161,8 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                     ),
                   ],
                 ),
+              ],
+            ),
               ),
               SizedBox(height: height * 0.01),
               _buildInfoRow(width, height, "RT/RW", "04/01"),
@@ -272,6 +277,10 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                                   jenisKelamin: childData['jenisKelamin'] ??
                                       'Tidak Diketahui',
                                   id: childData['id'] ?? 'Tidak Diketahui',
+                                  namaIbu: childData['namaIbu'] ?? 'Ibu Tidak Diketahui',
+                                  tanggal: childData['tanggal'] ?? 'Tanggal Tidak Diketahui',
+                                  anakId: childData['anakId'],
+                                  isAnakIbu: childData['isAnakIbu'] ?? false,
                                 );
                               }).toList(),
                             ),

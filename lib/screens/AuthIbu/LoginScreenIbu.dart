@@ -45,7 +45,13 @@ class _LoginScreenStateIbu extends State<LoginScreenIbu> {
     try {
       String identifier = _usernameController.text.trim();
       if (!identifier.contains('@')) {
-        identifier = '$identifier@balansing.app';
+        if (identifier.startsWith('0')) {
+          identifier = '+62${identifier.substring(1)}';
+        } else if (identifier.startsWith('62')) {
+          identifier = '+$identifier';
+        } else if (!identifier.startsWith('+')) {
+          identifier = '+$identifier';
+        }
       }
 
       final String message = await _authService.loginIbu(
