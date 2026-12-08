@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:balansing/models/user_model.dart';
 import 'package:balansing/models/kader_model.dart'; 
 import 'package:balansing/models/ibu_model.dart';
+import 'package:balansing/models/posyandu_model.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart'; // Import paket
 import 'dart:io';
 import 'dart:async';
@@ -11,6 +12,25 @@ import 'dart:async';
 /// dengan API autentikasi dan mengecek status pengguna.
 class AuthService {
   final String _baseUrl = '${dotenv.env['API_USER_URL']}/api/user';
+
+
+  Future<List<Posyandu>> fetchMasterPosyandu() async {
+    final url = Uri.parse('$_baseUrl/master/posyandu');
+    try {
+      final response = await http.get(url).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          final List<dynamic> posyanduList = data['data'];
+          return posyanduList.map((json) => Posyandu.fromJson(json)).toList();
+        }
+      }
+      return [];
+    } catch (e) {
+      print('DEBUG: fetchMasterPosyandu error: $e');
+      return [];
+    }
+  }
 
 
 Future<String> resetPassword(String email) async {
@@ -26,7 +46,7 @@ Future<String> resetPassword(String email) async {
       body: jsonEncode({
         'email': email,
       }),
-    );
+    ).timeout(const Duration(seconds: 20));
 
     // --- Inisialisasi Fallback Pesan Error ---
     String errorMessage = 'Terjadi kesalahan tak terduga di sisi aplikasi. Silakan coba lagi.';
@@ -37,7 +57,7 @@ Future<String> resetPassword(String email) async {
     try {
       if (response.body.isNotEmpty) {
         responseBody = jsonDecode(response.body);
-        errorMessage = responseBody['message'] ?? response.reasonPhrase ?? errorMessage;
+        errorMessage = responseBody['message'] ?? responseBody['error'] ?? response.reasonPhrase ?? errorMessage;
       } else {
         errorMessage = response.reasonPhrase ?? errorMessage;
       }
@@ -111,19 +131,27 @@ Future<String> resetPassword(String email) async {
   }
 }
 
-  Future<String> loginKader(String email, String password) async {
+  Future<String> loginKader(String identifier, String password) async {
   final url = Uri.parse('$_baseUrl/login');
 
   try {
+    // Tentukan apakah identifier adalah email atau nomor telepon
+    final bool isEmail = identifier.contains('@');
+    final Map<String, dynamic> requestBody = {
+      'password': password,
+    };
+    if (isEmail) {
+      requestBody['email'] = identifier;
+    } else {
+      requestBody['noTelp'] = identifier;
+    }
+
     final response = await http.post(
       url,
       headers: {
         'Content-Type': 'application/json',
       },
-      body: jsonEncode({
-        'email': email,
-        'password': password,
-      }),
+      body: jsonEncode(requestBody),
     ).timeout(const Duration(seconds: 15));
 
     // --- Inisialisasi Fallback Pesan Error ---
@@ -153,8 +181,8 @@ Future<String> resetPassword(String email) async {
         throw Exception('Jenis akun bukan Kader. Silakan login melalui halaman yang sesuai.');
       }
 
-      User.instance.email = userData['email'];
-      User.instance.jenis = userData['jenis'];
+      User.instance.email = userData['email'] ?? '';
+      User.instance.jenis = userData['jenis'] ?? '';
       User.instance.token = token;
 
       print('DEBUG: Login Kader berhasil! User: ${User.instance.email}, Jenis: ${User.instance.jenis}');
@@ -214,19 +242,27 @@ Future<String> resetPassword(String email) async {
   }
 }
 
-  Future<String> loginIbu(String email, String password) async {
+  Future<String> loginIbu(String identifier, String password) async {
   final url = Uri.parse('$_baseUrl/login');
 
   try {
+    // Tentukan apakah identifier adalah email atau nomor telepon
+    final bool isEmail = identifier.contains('@');
+    final Map<String, dynamic> requestBody = {
+      'password': password,
+    };
+    if (isEmail) {
+      requestBody['email'] = identifier;
+    } else {
+      requestBody['noTelp'] = identifier;
+    }
+
     final response = await http.post(
       url,
       headers: {
         'Content-Type': 'application/json',
       },
-      body: jsonEncode({
-        'email': email,
-        'password': password,
-      }),
+      body: jsonEncode(requestBody),
     ).timeout(const Duration(seconds: 15));
 
     // --- Inisialisasi Fallback Pesan Error ---
@@ -256,8 +292,8 @@ Future<String> resetPassword(String email) async {
         throw Exception('Jenis akun bukan Ibu. Silakan login melalui halaman yang sesuai.');
       }
 
-      User.instance.email = userData['email'];
-      User.instance.jenis = userData['jenis'];
+      User.instance.email = userData['email'] ?? '';
+      User.instance.jenis = userData['jenis'] ?? '';
       User.instance.token = token;
 
       print('DEBUG: Login Ibu berhasil! User: ${User.instance.email}, Jenis: ${User.instance.jenis}');
@@ -337,17 +373,17 @@ Future<String> resetPassword(String email) async {
         return responseBody['message'] ?? 'Registrasi kader berhasil!';
       } else if (response.statusCode == 400) {
         // Bad Request (misal, field wajib tidak diisi)
-        final String errorMessage = responseBody['message'] ?? 'Data registrasi tidak lengkap atau tidak valid.';
+        final String errorMessage = responseBody['message'] ?? responseBody['error'] ?? 'Data registrasi tidak lengkap atau tidak valid.';
         print('ERROR: Registrasi gagal (400): $errorMessage');
         throw Exception(errorMessage);
       } else if (response.statusCode == 409) {
         // Conflict (misal, email sudah terdaftar)
-        final String errorMessage = responseBody['message'] ?? 'Email sudah terdaftar.';
+        final String errorMessage = responseBody['message'] ?? responseBody['error'] ?? 'Email atau nomor telepon sudah terdaftar.';
         print('ERROR: Registrasi gagal (409): $errorMessage');
         throw Exception(errorMessage);
       } else {
         // Error lainnya dari server (misal 500 Internal Server Error)
-        final String errorMessage = responseBody['message'] ?? 'Terjadi kesalahan server saat registrasi.';
+        final String errorMessage = responseBody['message'] ?? responseBody['error'] ?? 'Terjadi kesalahan server saat registrasi.';
         print('ERROR: Registrasi gagal (Status ${response.statusCode}): $errorMessage');
         throw Exception(errorMessage);
       }
@@ -356,9 +392,14 @@ Future<String> resetPassword(String email) async {
       print('ERROR: Network error during Kader registration: $e');
       throw Exception('Tidak dapat terhubung ke server. Pastikan koneksi internet Anda aktif dan server berjalan.');
     } catch (e) {
+      // Exception yang sudah di-throw dari blok if-else di atas akan sampai ke sini
+      // Tapi kita RETHROW supaya pesan aslinya tidak hilang
+      if (e is Exception) {
+        rethrow;
+      }
       // Error tak terduga lainnya
       print('ERROR: An unexpected error occurred during Kader registration: $e');
-      throw Exception('Terjadi kesalahan. $e');
+      throw Exception('Terjadi kesalahan tak terduga. Silakan coba lagi.');
     }
   }
 
@@ -384,17 +425,17 @@ Future<String> resetPassword(String email) async {
         return responseBody['message'] ?? 'Registrasi kader berhasil!';
       } else if (response.statusCode == 400) {
         // Bad Request (misal, field wajib tidak diisi)
-        final String errorMessage = responseBody['message'] ?? 'Data registrasi tidak lengkap atau tidak valid.';
+        final String errorMessage = responseBody['message'] ?? responseBody['error'] ?? 'Data registrasi tidak lengkap atau tidak valid.';
         print('ERROR: Registrasi gagal (400): $errorMessage');
         throw Exception(errorMessage);
       } else if (response.statusCode == 409) {
         // Conflict (misal, email sudah terdaftar)
-        final String errorMessage = responseBody['message'] ?? 'Email sudah terdaftar.';
+        final String errorMessage = responseBody['message'] ?? responseBody['error'] ?? 'Email atau nomor telepon sudah terdaftar.';
         print('ERROR: Registrasi gagal (409): $errorMessage');
         throw Exception(errorMessage);
       } else {
         // Error lainnya dari server (misal 500 Internal Server Error)
-        final String errorMessage = responseBody['message'] ?? 'Terjadi kesalahan server saat registrasi.';
+        final String errorMessage = responseBody['message'] ?? responseBody['error'] ?? 'Terjadi kesalahan server saat registrasi.';
         print('ERROR: Registrasi gagal (Status ${response.statusCode}): $errorMessage');
         throw Exception(errorMessage);
       }
@@ -403,8 +444,13 @@ Future<String> resetPassword(String email) async {
       print('ERROR: Network error during Kader registration: $e');
       throw Exception('Tidak dapat terhubung ke server. Pastikan koneksi internet Anda aktif dan server berjalan.');
     } catch (e) {
+      // Exception yang sudah di-throw dari blok if-else di atas akan sampai ke sini
+      // Tapi kita RETHROW supaya pesan aslinya tidak hilang
+      if (e is Exception) {
+        rethrow;
+      }
       // Error tak terduga lainnya
-      print('ERROR: An unexpected error occurred during Kader registration: $e');
+      print('ERROR: An unexpected error occurred during Ibu registration: $e');
       throw Exception('Terjadi kesalahan tak terduga. Silakan coba lagi.');
     }
   }
